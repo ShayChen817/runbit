@@ -9,6 +9,7 @@ import {
 import { mkdirSync, readFileSync } from "node:fs";
 import { seed } from "./db/seed.mjs";
 import { authorize, exchange, githubEnabled } from "./github.mjs";
+import { preview } from "./db/github-preview.mjs";
 import { validate, sensitive, link } from "./skills/runbit-share/contract.mjs";
 if (process.env.NODE_ENV === "production")
   throw Error("Local runtime only. See docs/DEPLOYMENT.md");
@@ -497,7 +498,7 @@ export const app = createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; img-src 'self' blob: data: https://raw.githubusercontent.com https://pocket.openai.chatgpt.site; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-src 'none'",
+      "default-src 'self'; img-src 'self' blob: data: https:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-src 'none'",
     );
     need(req.headers.host === base.slice(7), "Loopback only", 403);
     const path = new URL(req.url, base).pathname,
@@ -533,6 +534,21 @@ export const app = createServer(async (req, res) => {
         need(false);
       }
       need(b && typeof b === "object" && !Array.isArray(b));
+      if (path === "/api/v1/github-preview") {
+        // Signed-in members only, rate-limited; reads public GitHub data.
+        need(u?.name, "Sign in first", 401);
+        limit("ghpreview:" + u.name, 20);
+        limit("ghpreview", 300);
+        const r = await preview(
+          b.url,
+          all("select id,name from models"),
+          globalThis.RUNBIT_GITHUB_FETCH || fetch,
+        ).catch(() => ({
+          error: "GitHub could not be reached. Fill the form by hand.",
+        }));
+        need(!r.error, r.error);
+        return send(r);
+      }
       db.exec("begin immediate");
       let out;
       try {

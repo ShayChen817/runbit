@@ -212,32 +212,68 @@ function shell() {
 <form data-form="search" class="search">${I("search")}<input type="search" aria-label="Search Runbit" placeholder="Search creations, models, creators…" value="${e(q)}"><kbd>/</kbd></form>
 <div class="actions">${B("theme", I(document.body.classList.contains("light") ? "moon" : "sun"), "", "", "Toggle theme")}${B("submit", I("plus") + "Submit", "btn primary")}${user ? B("account", avatar(user.name), "account", "", "Your account") : B("login", I("user") + "<span>Sign in</span>", "signin", "", "Sign in")}</div></div>
 <nav class="rail">${nav}<hr><small>Library</small>${linkNav("/bookmarks", "save", "Bookmarks")}${linkNav("/drafts", "list", "My drafts")}${linkNav("/skill", "chip", "Install skill")}${user?.admin ? linkNav("/admin", "filter", "Admin") : ""}
-<div class="railfoot">${A("/about", "About Runbit")}${A("/policy", "Community rules")}<span>Local demo</span></div></nav>
+<div class="railfoot">${A("/about", "About Runbit")}${A("/policy", "Community rules")}<span>${fixtures ? "Read-only preview" : "Open source · AGPL"}</span></div></nav>
 <nav class="mobile">${linkNav("/", "home", "Home")}${linkNav("/models", "box", "Drops")}${B("submit", I("plus") + "Submit")}${linkNav("/discussions", "chat", "Discuss")}${B("menu", I("list") + "More")}</nav>`;
   $("footer").innerHTML =
-    "Local demo · Sample projects, creators and model attributions. " +
+    "Runbit · Real AI-built projects, linked from their creators. Model attributions show their source. " +
     A("/about", "About") +
     A("/policy", "Privacy & terms") +
     A("/skill", "Install skill");
+}
+const made = (m) =>
+  db.posts.filter(
+    (p) => p.model === m.id && p.kind === "project" && p.state === "public",
+  );
+const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+// Model drops as a showcase: each release with real covers of what was built.
+function dropGrid() {
+  return `<div class="dropgrid">${db.models
+    .map((m) => {
+      const items = made(m),
+        shots = items.filter((p) => p.image || p.images?.length).slice(0, 4),
+        playable = items.filter((p) => p.demo).length;
+      return `<a class="dropcard" href="${route(m)}"><div class="thumbs n${shots.length}">${shots.map((p) => cover(p)).join("") || '<span class="empty">No creations yet. Be the first.</span>'}</div><div class="inside"><div class="row">${provider(m)}<div class="grow"><b>${e(m.name)}</b><div class="meta">${e(m.provider)} · ${date(m.day)}</div></div></div><div class="row stats"><span><b>${items.length}</b> ${items.length === 1 ? "creation" : "creations"}</span><span><b>${playable}</b> playable</span></div></div></a>`;
+    })
+    .join("")}</div>`;
+}
+// Prompts to start a thread. They are questions, not posts: nothing appears
+// in the feed until a member writes and publishes their own.
+const STARTERS = [
+  [
+    "fable",
+    "What is the most ambitious thing you built with Claude Fable 5.2?",
+  ],
+  [
+    "astra",
+    "GPT-6.3 Astra vs 6.2 Astra on the same prompt: what changed for you?",
+  ],
+  ["opus55", "Opus 5.5 for games: where does it still need a human?"],
+  ["neon", "Gemini 4 Neon one-shots: share the prompt that worked best"],
+  ["", "Single-file HTML games: which model handles physics best?"],
+  ["", "How much did your last build really cost, and how did you measure it?"],
+];
+function starters() {
+  return `<section class="panel stack"><div class="row bar"><h2>${I("chat")}Conversation starters</h2><span class="meta">Questions to start your own thread. They are not posts.</span></div><div class="chips">${STARTERS.map(([m, t], n) => B("topic", e(t), "btn chip", n)).join("")}</div></section>`;
 }
 function drops(models = db.models) {
   return models
     .map(
       (m) =>
-        `<a class="drop" href="${route(m)}">${provider(m)}<div class="grow"><b>${e(m.name)}</b><div class="meta">${e(m.provider)} · ${db.posts.filter((p) => p.model === m.id && p.kind === "project" && p.state === "public").length} creations</div></div><time>${date(m.day)}</time></a>`,
+        `<a class="drop" href="${route(m)}">${provider(m)}<div class="grow"><b>${e(m.name)}</b><div class="meta">${e(m.provider)} · ${plural(made(m).length, "creation")}</div></div><time>${date(m.day)}</time></a>`,
     )
     .join("");
 }
 function hero() {
   let collection = db.posts
       .filter((p) => p.featured && p.state === "public")
-      // Real linked creations lead; built-in samples follow.
+      // The official demo leads, then the newest real creations.
       .sort(
         (a, b) =>
           !!b.official - !!a.official ||
           !!b.external - !!a.external ||
           b.created - a.created,
-      ),
+      )
+      .slice(0, 8),
     p = collection[slide % collection.length];
   return p
     ? `<section class="hero">${cover(p, true)}<div class="heroText"><small>${I("star")} Featured creation</small>
@@ -372,7 +408,7 @@ function detail(p) {
     mine = user?.name === p.owner;
   return `<div class="narrow stack">${draft ? '<div class="panel row"><b>Private draft preview</b>' + B("publish", "Publish now", "btn primary", p.id) + "</div>" : ""}
 <section class="panel stack"><div class="meta">${who(p)} · ${chip(p)} · ${date(p.created)}</div>${p.external ? linkedNotice(p) : ""}${p.fixture ? '<p class="notice">Sample project built into this demo. The creator name, model attribution and prompt are illustrative, not real community data.</p>' : ""}
-<h1>${e(p.title)}</h1>${p.art || p.external || p.images?.length ? '<div class="showcase">' + cover(p, true) + "</div>" : ""}${p.image ? '<small class="meta">Image: ' + (p.official ? e(p.creator) + "'s demo site" : "from " + e(p.creator) + "'s repository") + " · shown as a link preview, not stored by Runbit</small>" : ""}
+<h1>${e(p.title)}</h1>${p.art || p.external || p.images?.length ? '<div class="showcase">' + cover(p, true) + "</div>" : ""}${p.image ? '<small class="meta">Image: ' + (p.imageFrom === "list" ? "from the public-domain list that features it" : p.official || p.imageFrom === "site" ? "from " + e(p.creator) + "'s demo site" : "from " + e(p.creator) + "'s repository") + " · shown as a link preview, not stored by Runbit</small>" : ""}
 ${(p.images || [])
   .slice(1)
   .map((k) => '<img alt="Additional screenshot" src="/media/' + k + '">')
@@ -484,9 +520,19 @@ function linkedNotice(p) {
       "</span> Open-source license detected by GitHub"
     : '<span class="badge sample">No license</span> Source is public but no license file was found, so it is not open source. Ask the creator before reusing code.';
   return (
-    '<div class="notice stack"><b>Linked GitHub project · not hosted by Runbit</b><span>Creator\'s statement: ' +
-    e(p.claim) +
-    ". Runbit has not verified the model or agent independently.</span><span>" +
+    '<div class="notice stack"><b>Linked GitHub project · not hosted by Runbit</b><span>' +
+    (p.via
+      ? '<span class="badge sample">Attributed by a list</span> ' +
+        e(p.claim) +
+        ". " +
+        ext(p.via.list, "The list") +
+        " · " +
+        ext(p.via.post, "Creator's post") +
+        ". Runbit has not verified the model independently."
+      : "Creator's statement: " +
+        e(p.claim) +
+        ". Runbit has not verified the model or agent independently.") +
+    "</span><span>" +
     lic +
     "</span><span class=meta>Checked " +
     e(p.checked) +
@@ -583,7 +629,7 @@ function submit(m) {
   if (!user) return login();
   modal(
     "Submit",
-    `<div class="stack">${B("create", I("game") + "Share a creation", "btn primary", m)}${B("import", I("box") + "Import project report", "btn")}${B("discuss", I("chat") + "Start a discussion", "btn", m)}${A("/drafts", "View private drafts")}</div>`,
+    `<form data-form="ghfill" class="quick stack"><label for="ghurl"><b>Fastest: paste your GitHub link</b><span class="meta">Runbit reads the public repo name, description, demo link and license, and spots a model named in your README. You review everything before a private draft.</span></label><div class="row"><input id="ghurl" name="url" type="url" required placeholder="https://github.com/you/your-project" autocomplete="off">${send("Fill")}</div></form><div class="stack">${B("create", I("game") + "Share a creation", "btn primary", m)}${B("import", I("box") + "Import project report", "btn")}${B("discuss", I("chat") + "Start a discussion", "btn", m)}${A("/drafts", "View private drafts")}</div>`,
   );
 }
 const command = "node skills/runbit-share/run.mjs install";
@@ -623,9 +669,7 @@ function content() {
     return `${dropAlert()}<div class="spot">${hero()}<section class="panel drops"><div class="row"><h2>${I("bolt")}Model drops</h2>${A("/models", "View all " + I("right"))}</div>${drops(db.models.slice(0, 3))}</section></div>${feed(projects, "Real creations")}`;
   if (section === "models") {
     if (!id)
-      return (
-        '<div class="narrow panel"><h1>Model drops</h1>' + drops() + "</div>"
-      );
+      return `<div class="stack"><div class="row bar"><h1>${I("bolt")}Model drops</h1><span class="meta">Every release with an official source. Covers are real work linked from creators.</span></div>${dropGrid()}</div>`;
     const m = model(version);
     if (!m) return missing;
     const items = projects.filter((p) => p.model === m.id),
@@ -655,8 +699,9 @@ function content() {
     );
   if (section === "discussions" && !id)
     return (
-      B("discuss", "Start a discussion", "btn primary") +
-      feed(talk, "Discussions", "discussion")
+      `<div class="row bar"><h1>${I("chat")}Discussions</h1>${B("discuss", "Start a discussion", "btn primary")}</div>` +
+      starters() +
+      feed(talk, "Latest threads", "discussion")
     );
   if (["projects", "discussions", "drafts"].includes(section)) {
     const p = db.posts.find((x) => path(x) === pathname);
@@ -937,6 +982,11 @@ document.addEventListener("click", async (ev) => {
       return login();
     }
     if (act === "submit") return submit(id);
+    if (act === "topic") {
+      if (!user) return login();
+      const [m, t] = STARTERS[Number(id)] || ["", ""];
+      return edit({ title: t, model: m }, "discussion");
+    }
     if (["create", "discuss", "edit", "remix"].includes(act)) {
       report = null;
       return edit(
@@ -1062,6 +1112,26 @@ document.addEventListener("submit", async (ev) => {
       page = 1;
       dlg.close();
       return render();
+    }
+    if (f === "ghfill") {
+      const g = await api("github-preview", { url: raw.url });
+      edit({
+        kind: "project",
+        title: g.title,
+        description: g.description,
+        repo: g.repo,
+        demo: g.demo,
+        model: g.model,
+        category: g.category || undefined,
+      });
+      toast(
+        g.model
+          ? "Filled from GitHub. Your README names " +
+              (db.models.find((m) => m.id === g.model)?.name || "a model") +
+              ": please confirm it."
+          : "Filled from GitHub. Pick the model you used.",
+      );
+      return;
     }
     if (f === "import") {
       let o = JSON.parse(raw.json),

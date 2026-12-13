@@ -27,3 +27,12 @@
 - Catalog rows now refresh their curated fields on every start (`on conflict … where owner='github_links'`), keeping moderator and community state.
 - Home: a "New drop" banner counts only real linked creations; the hero leads with the official demo and real projects.
 - Public preview: GitHub Pages serves the read-only offline bundle (noindex, robots disallow) because no Vercel/Supabase/Cloudflare account is signed in on this machine. It is not the community backend.
+
+## 2026-12-13 · Third session (overnight): other frontier models, easier sharing
+
+- **Releases added** only with an official announcement that returned HTTP 200: GPT-6.2 Astra (2026-11-17), Gemini 4 Argon (2026-09-30), Claude Opus 5.5 (2026-09-22), GPT-6 Astra (2026-09-03), Claude Fable 5 (2026-06-09).
+- **Attribution policy.** A project is attached to a model only if (a) the creator's own repository names it (`claimRx`, re-checked by `verify:catalog`), or (b) a curated public list attributes it and links the creator's own post (`via`). Case (b) is labeled "Attributed by a list" on the page. Projects where neither holds are "Model not stated". Lists used: awesome-fable-5.2, awesome-opus-5.5 (fengyiqicoder, CC0) and awesome-gpt-6-astra (MartinDelophy, CC0).
+- Excluded: demos that returned 4xx (Race Jimothy 404, two Vercel apps 402), projects with no real image, and model claims that were only third-party with no creator post.
+- **Images:** `img-src https:` in the CSP. Images cannot run code; all are loaded with `referrerpolicy=no-referrer` and `loading=lazy`.
+- **Paste-a-link sharing** reads `api.github.com/repos/<owner>/<name>` only. The slug is validated by a strict regex, redirects are refused, calls are limited per member and globally, and the result only pre-fills the form. The detected model is a suggestion the creator confirms.
+- **Discussion starters** are buttons that pre-fill a new thread. They are never stored or counted as posts.

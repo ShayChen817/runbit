@@ -9,6 +9,21 @@ if (
     homedir() + "/AppData/Local/ms-playwright";
 process.env.PORT = "4196";
 process.env.RUNBIT_DB = ":memory:";
+// GitHub autofill is exercised against a stub; no network in tests.
+globalThis.RUNBIT_GITHUB_FETCH = async (url) =>
+  url.endsWith("/readme")
+    ? Response.json({
+        content: Buffer.from("Built with Claude Opus 5.5").toString("base64"),
+      })
+    : Response.json({
+        name: "tiny-racer",
+        description: "A tiny racing game",
+        html_url: "https://github.com/qa/tiny-racer",
+        homepage: "https://qa.example.test/",
+        owner: { login: "qa" },
+        license: { spdx_id: "MIT" },
+        private: false,
+      });
 await import("../server.mjs");
 const base = "http://127.0.0.1:4196";
 mkdirSync("artifacts", { recursive: true });
@@ -91,6 +106,17 @@ try {
   await p.waitForSelector(".account");
   await goto("/admin");
   await snap("admin");
+  // Paste-a-link: fills the share form from public repo metadata.
+  await act("submit");
+  await p.fill("#ghurl", "https://github.com/qa/tiny-racer");
+  await click('form[data-form="ghfill"] button');
+  await p.waitForSelector(
+    'dialog [name="repo"][value="https://github.com/qa/tiny-racer"]',
+  );
+  assert.equal(await p.inputValue('dialog [name="title"]'), "Tiny Racer");
+  assert.equal(await p.inputValue('dialog [name="model"]'), "opus55");
+  await snap("autofill");
+  await act("close");
   await act("submit");
   await act("import");
   await snap("import");
@@ -191,7 +217,14 @@ try {
     "node_modules/axe-core/axe.min.js",
     "utf8",
   );
-  for (const url of ["/", "/projects/ghcryptbound", "/models/openai/astra"]) {
+  for (const url of [
+    "/",
+    "/projects/ghcryptbound",
+    "/models/openai/astra",
+    "/models",
+    "/discussions",
+    "/projects/fbcinderwatch",
+  ]) {
     await goto(url);
     await p.evaluate(axeSource);
     assert.deepEqual(

@@ -6,8 +6,9 @@
 // page, and never stored by Runbit. Entries carry no seeded votes.
 // Descriptions are Runbit's own one-line summaries. Re-check with
 // `npm run verify:catalog` before relying on them; remove an entry on request.
+import { more } from "./catalog-more.mjs";
 export const CHECKED = "2026-12-13";
-export const catalog = [
+const astra = [
   {
     // Added at the owner's request. The repository, README and project page
     // do not name an AI model, so none is attributed.
@@ -197,6 +198,7 @@ export const catalog = [
       "A low-latency keyboard launcher for Linux and Wayland with no daemon or background indexer. Written in C.",
   },
 ];
+export const catalog = [...astra, ...more];
 export const CATALOG_OWNER = "github_links";
 export function seedCatalog(db) {
   db.prepare("insert or ignore into users(name,bio) values(?,?)").run(

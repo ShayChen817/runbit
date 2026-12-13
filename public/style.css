@@ -1498,3 +1498,144 @@ fieldset.fields legend {
     transition: none;
   }
 }
+/* Paste-a-link quick share */
+.quick {
+  padding: 12px;
+  margin-bottom: 14px;
+  border: 2px dashed var(--accent);
+  background: var(--tint);
+}
+.quick label {
+  display: grid;
+  gap: 4px;
+}
+.quick .row {
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+.quick input {
+  flex: 1;
+  min-width: 0;
+}
+/* Model drops showcase */
+.bar {
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.dropgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+.dropcard {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.12s steps(2);
+}
+.dropcard:hover,
+.dropcard:focus-visible {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+}
+.thumbs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 80px;
+  gap: 2px;
+  background: #0b0d14;
+  min-height: 162px;
+}
+.thumbs.n1 {
+  grid-template-columns: 1fr;
+  grid-auto-rows: 162px;
+}
+.thumbs.n3 > :first-child {
+  grid-row: span 2;
+}
+.thumbs img,
+.thumbs canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.thumbs .empty {
+  grid-column: 1 / -1;
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+.dropcard .inside {
+  padding: 12px 14px;
+  display: grid;
+  gap: 10px;
+}
+.dropcard .stats {
+  gap: 16px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.dropcard .stats b {
+  color: var(--accent);
+  font-size: 16px;
+}
+.dropcard {
+  clip-path: polygon(
+    0 6px,
+    6px 6px,
+    6px 0,
+    calc(100% - 6px) 0,
+    calc(100% - 6px) 6px,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 6px) calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    6px calc(100% - 6px),
+    0 calc(100% - 6px)
+  );
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.btn.chip {
+  min-height: 36px;
+  font-size: 14px;
+  text-align: left;
+  white-space: normal;
+}
+.bar h1,
+.bar h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+.dropcard .inside,
+.dropcard .row {
+  text-align: left;
+  justify-content: flex-start;
+  justify-items: stretch;
+}
+.thumbs.n0 {
+  grid-template-columns: 1fr;
+}
+.thumbs > * {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+.dropcard {
+  align-items: stretch;
+  justify-content: flex-start;
+}

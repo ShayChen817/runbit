@@ -2,6 +2,41 @@ import { seedCatalog } from "./catalog.mjs";
 export function seed(db) {
   const models = [
     [
+      "gpt62",
+      "GPT-6.2 Astra",
+      "OpenAI",
+      "2026-11-17",
+      "https://openai.com/index/introducing-gpt-6-2-astra-sol/",
+    ],
+    [
+      "argon",
+      "Gemini 4 Argon",
+      "Google",
+      "2026-09-30",
+      "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-argon/",
+    ],
+    [
+      "opus55",
+      "Claude Opus 5.5",
+      "Anthropic",
+      "2026-09-22",
+      "https://www.anthropic.com/news/claude-opus-5-5",
+    ],
+    [
+      "gpt6",
+      "GPT-6 Astra",
+      "OpenAI",
+      "2026-09-03",
+      "https://openai.com/index/gpt-6-astra/",
+    ],
+    [
+      "fable5",
+      "Claude Fable 5",
+      "Anthropic",
+      "2026-06-09",
+      "https://www.anthropic.com/news/claude-fable-5-mythos-5",
+    ],
+    [
       "astra",
       "GPT-6.3 Astra",
       "OpenAI",

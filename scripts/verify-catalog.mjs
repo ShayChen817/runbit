@@ -42,8 +42,16 @@ for (const c of catalog) {
     const text =
       (repo.description || "") +
       (readme ? Buffer.from(readme.content, "base64").toString() : "");
-    if (c.model !== null && !/astra/i.test(text))
-      problems.push("Astra claim no longer found");
+    const rx = c.claimRx ?? (c.model === "astra" ? "astra" : null);
+    if (rx && !new RegExp(rx, "i").test(text))
+      problems.push("model claim no longer found in the repository");
+  }
+  if (c.via) {
+    // The list that attributes the model must still feature this work.
+    const list = await gh(new URL(c.via.list).pathname.slice(1) + "/readme");
+    const text = list ? Buffer.from(list.content, "base64").toString() : "";
+    if (!text.includes(c.repo) && !text.includes(new URL(c.demo).hostname))
+      problems.push("no longer featured by the attributing list");
   }
   if (c.image) {
     const r = await fetch(c.image, { method: "HEAD" }).catch(() => null);
