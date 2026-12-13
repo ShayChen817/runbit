@@ -361,22 +361,79 @@ export function scene(el, id, wide = false) {
       r(x + 35, 86, 20, 3, "#653442");
       for (let j = 0; j < 23; j++)
         dot(x + 44 + Math.sin(j / 3) * 2, 79 - j, 2, "#fff9cb");
-    } else if (id === "cart") {
-      // Linked GitHub project: an original pixel cartridge with an exit arrow.
-      sky("#151a33", "#2a2457", "#4a2f5e");
+    } else if (id.startsWith("cart")) {
+      // Linked project: an original pixel cartridge. Palette from the id,
+      // label glyph from the category, so every card looks distinct.
+      const [, cat = "", key = ""] = id.split(":");
+      let h = 0;
+      for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      seed = 1 + (h % 2147483646);
+      const skies = [
+        ["#151a33", "#2a2457", "#4a2f5e"],
+        ["#0f2a2e", "#18454a", "#2f6b5e"],
+        ["#2a1426", "#4b1f3a", "#8a3b48"],
+        ["#10182b", "#1d3557", "#3d5a80"],
+        ["#231a10", "#4a3216", "#8a5a1f"],
+      ];
+      const labels = ["#bbf665", "#ffca66", "#73b0ff", "#ed7af6", "#4ffcd0"];
+      sky(...skies[h % skies.length]);
       stars(50);
-      const x = i(w / 2) - 30;
+      const ink = labels[(h >> 3) % labels.length];
+      // Wide (hero) covers keep the cartridge clear of the title on the left.
+      const x = wide ? i(w * 0.74) - 30 : i(w / 2) - 30;
+      if (!/^(Games|)$/.test(cat)) {
+        r(x - 4, 26, 68, 82, "#0b0d18");
+        r(x, 22, 60, 82, "#7a7f99");
+        r(x + 4, 26, 52, 8, "#5b6079");
+        r(x + 6, 40, 48, 34, ink);
+        r(x + 10, 44, 40, 26, "#1a1c26");
+        for (let j = 0; j < 6; j++) r(x + 8 + j * 8, 92, 4, 12, "#ffca66");
+        const cx = x + 30,
+          cy = 57;
+        if (cat === "3D Experiences") {
+          line(cx - 10, cy - 4, cx + 4, cy - 10, ink);
+          line(cx + 4, cy - 10, cx + 14, cy - 4, ink);
+          line(cx - 10, cy - 4, cx, cy + 2, ink);
+          line(cx, cy + 2, cx + 14, cy - 4, ink);
+          line(cx - 10, cy - 4, cx - 10, cy + 8, ink);
+          line(cx, cy + 2, cx, cy + 12, ink);
+          line(cx + 14, cy - 4, cx + 14, cy + 8, ink);
+          line(cx - 10, cy + 8, cx, cy + 12, ink);
+          line(cx, cy + 12, cx + 14, cy + 8, ink);
+        } else if (cat === "Developer Tools") {
+          line(cx - 12, cy - 6, cx - 4, cy, ink, 2);
+          line(cx - 4, cy, cx - 12, cy + 6, ink, 2);
+          r(cx, cy + 6, 12, 2, ink);
+        } else if (cat === "Applications") {
+          r(cx - 7, cy - 10, 14, 22, ink);
+          r(cx - 5, cy - 8, 10, 16, "#1a1c26");
+          r(cx - 3, cy - 6, 6, 2, ink);
+          r(cx - 3, cy - 2, 6, 2, ink);
+          r(cx - 3, cy + 2, 4, 2, ink);
+        } else {
+          for (let a = 0; a < 26; a++)
+            dot(
+              cx + Math.cos(a / 3) * a * 0.5,
+              cy + Math.sin(a / 3) * a * 0.45,
+              2,
+              ink,
+            );
+        }
+        for (let u = 0; u < w; u += 6)
+          r(u, 118 + ((u / 6) % 2) * 2, 4, 2, "#3b3f63");
+        return el;
+      }
       r(x - 4, 26, 68, 82, "#0b0d18");
       r(x, 22, 60, 82, "#7a7f99");
       r(x + 4, 26, 52, 8, "#5b6079");
-      r(x + 6, 40, 48, 34, "#bbf665");
+      r(x + 6, 40, 48, 34, ink);
       r(x + 10, 44, 40, 26, "#263325");
       for (let j = 0; j < 6; j++) r(x + 8 + j * 8, 92, 4, 12, "#ffca66");
       const ax = x + 22,
         ay = 49;
-      for (let j = 0; j < 14; j++) dot(ax + j, ay + 14 - j, 2, "#bbf665");
-      r(ax + 6, ay, 10, 2, "#bbf665");
-      r(ax + 14, ay, 2, 10, "#bbf665");
+      for (let j = 0; j < 14; j++) dot(ax + j, ay + 14 - j, 2, ink);
+      r(ax + 6, ay, 10, 2, ink);
+      r(ax + 14, ay, 2, 10, ink);
       for (let u = 0; u < w; u += 6)
         r(u, 118 + ((u / 6) % 2) * 2, 4, 2, "#3b3f63");
     } else {

@@ -9,6 +9,7 @@ export const catalog = [
   {
     // Official: shown by OpenAI itself on the GPT-6.3 Astra launch page.
     id: "oaipocketarcade",
+    featured: true,
     title: "Pocket Arcade",
     official: true,
     creator: "OpenAI",
@@ -28,6 +29,7 @@ export const catalog = [
   },
   {
     id: "ghstormrun",
+    featured: true,
     title: "Storm Run",
     creator: "StarKnightt",
     repo: "https://github.com/StarKnightt/storm-run",
@@ -43,6 +45,7 @@ export const catalog = [
   },
   {
     id: "ghfruitblade",
+    featured: true,
     title: "Fruit Blade",
     creator: "asv3nd3r",
     repo: "https://github.com/asv3nd3r/fruit-blade",
@@ -89,6 +92,7 @@ export const catalog = [
   },
   {
     id: "ghtangzhang",
+    featured: true,
     title: "Trip / Ledger (趟账)",
     creator: "Yaremo",
     repo: "https://github.com/Yaremo/tangzhang",
@@ -160,14 +164,15 @@ export function seedCatalog(db) {
     "Links to public GitHub projects. Not a person and not a Runbit member. Creators are credited on each post.",
   );
   for (const c of catalog) {
-    const { id, created, ...rest } = c;
+    const { id, created, featured, ...rest } = c;
     db.prepare(
-      "insert or ignore into posts values(?,?,'project','astra',?,'public',?,0,null)",
+      "insert or ignore into posts values(?,?,'project','astra',?,'public',?,?,null)",
     ).run(
       id,
       CATALOG_OWNER,
       Date.parse(created),
       JSON.stringify({ ...rest, external: true, checked: CHECKED }),
+      featured ? 1 : 0,
     );
   }
 }

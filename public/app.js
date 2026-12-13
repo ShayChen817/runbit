@@ -108,7 +108,7 @@ const cover = (p, wide = false) =>
   p.images?.length
     ? '<img alt="" src="/media/' + p.images[0] + '">'
     : '<canvas aria-hidden="true" data-art="' +
-      e(p.art || (p.external ? "cart" : "beats")) +
+      e(p.art || (p.external ? "cart:" + p.category + ":" + p.id : "beats")) +
       '" ' +
       (wide ? "data-wide" : "") +
       "></canvas>";
@@ -227,16 +227,49 @@ function drops(models = db.models) {
 function hero() {
   let collection = db.posts
       .filter((p) => p.featured && p.state === "public")
-      .sort((a, b) => (b.id === "ember") - (a.id === "ember")),
+      // Real linked creations lead; built-in samples follow.
+      .sort(
+        (a, b) =>
+          !!b.official - !!a.official ||
+          !!b.external - !!a.external ||
+          b.created - a.created,
+      ),
     p = collection[slide % collection.length];
   return p
     ? `<section class="hero">${cover(p, true)}<div class="heroText"><small>${I("star")} Featured creation</small>
-<h1>${A(path(p), p.fixture ? pixel(p.title) : e(p.title))}</h1>
+<h1>${A(path(p), p.fixture || p.external ? pixel(p.title) : e(p.title))}</h1>
 <div class="meta">${who(p)} · ${chip(p)}</div>
 <div class="actions">${launch(p, true)}${A(path(p), "View project", "btn translucent")}</div></div>
 <div class="slides">${collection.map((f, n) => B("slide", "", p.id === f.id ? "current" : "", n, "Show " + f.title)).join("")}</div>
 <div class="arrows">${B("prev", I("left"), "", "", "Previous creation")}${B("next", I("right"), "", "", "Next creation")}</div></section>`
     : "";
+}
+// Home "drop alert": the newest verified release and what is real on it.
+function dropAlert() {
+  const m = db.models[0];
+  if (!m) return "";
+  const on = db.posts.filter(
+      (p) => p.model === m.id && p.kind === "project" && p.state === "public",
+    ),
+    real = on.filter((p) => p.external).length,
+    playable = on.filter((p) => p.external && p.demo).length;
+  return `<section class="alert" aria-label="Latest model drop"><span class="live">${I("bolt")}New drop</span>
+<div class="grow"><b>${provider(m)} ${e(m.name)}</b><span class="meta">${e(m.provider)} · ${date(m.day)} · ${real} real creations linked${playable ? " · " + playable + " playable now" : ""}${on.length > real ? " · " + (on.length - real) + " samples" : ""}</span></div>
+${A(route(m), I("play") + "Explore the drop", "btn primary")}${B("submit", "Share yours", "btn", m.id)}</section>`;
+}
+// A scrolling row of real projects, linked from their creators.
+function realStrip() {
+  const real = db.posts
+    .filter((p) => p.external && p.state === "public")
+    .sort((a, b) => !!b.official - !!a.official || !!b.demo - !!a.demo);
+  if (!real.length) return "";
+  return `<section class="strip" aria-label="Real creations"><div class="row bar"><h2>${I("star")}Real creations</h2><span class="meta">Linked from their creators · not hosted by Runbit</span></div>
+<div class="rail-x">${real
+    .map(
+      (p) =>
+        `<article class="mini">${A(path(p), cover(p) + '<span class="sr">' + e(p.title) + "</span>", "cover")}<div class="inside"><h3>${A(path(p), e(p.title))}</h3><div class="meta">${who(p)}</div><div class="row">${chip(p)}${p.demo ? ext(p.demo, "Play", "btn primary tiny") : p.repo ? ext(p.repo, "Code", "btn tiny") : ""}</div></div></article>`,
+    )
+    .join("")}</div></section>`;
 }
 function filterPane() {
   modal(
@@ -583,7 +616,7 @@ function content() {
     talk = posts.filter((p) => p.kind === "discussion");
   const missing = "<h1>Page unavailable</h1>" + A("/", "Return home", "btn");
   if (!section)
-    return `<div class="spot">${hero()}<section class="panel drops"><div class="row"><h2>${I("bolt")}Model drops</h2>${A("/models", "View all " + I("right"))}</div>${drops(db.models.slice(0, 3))}</section></div>${feed(projects)}`;
+    return `${dropAlert()}<div class="spot">${hero()}<section class="panel drops"><div class="row"><h2>${I("bolt")}Model drops</h2>${A("/models", "View all " + I("right"))}</div>${drops(db.models.slice(0, 3))}</section></div>${realStrip()}${feed(projects)}`;
   if (section === "models") {
     if (!id)
       return (
