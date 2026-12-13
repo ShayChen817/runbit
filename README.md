@@ -1,6 +1,6 @@
 # Runbit
 
-**New models. New creations.** Browse model releases, play seven original canvas miniatures, save the prompts you like and discuss experiments. The built-in projects, attributions and usernames are development examples, labeled **Sample** everywhere. The GPT-6.3 Astra page also links seven real public GitHub projects whose creators say they used that model. They are labeled **GitHub link**, credit the creator, show the license GitHub reports and are not hosted or copied by Runbit (see `db/catalog.mjs`, re-check with `npm run verify:catalog`). There are no purchased services or live community members in the seed.
+**New models. New creations.** Browse model releases, open real AI-built projects, copy public prompts and discuss experiments. The seed has **no sample projects, users, votes or comments**. It links nine real public projects: OpenAI's official Pocket Arcade demo, seven GitHub projects whose creators say they used GPT-6.3 Astra, and Edinburgh Through the Lens (model not stated by its creator). Each credits the creator, shows the license GitHub reports, and uses the creator's own screenshot loaded from a pinned commit. Runbit hosts or copies none of it (see `db/catalog.mjs`, re-check with `npm run verify:catalog`).
 
 ## Start
 
@@ -8,7 +8,7 @@ Install Node.js 24. From this folder, run `npm start` or `node server.mjs`, then
 
 Use **Sign in → Create local account**. The first registered account administers this private instance. Do not expose this mode publicly. A project starts in **Submit → Share a creation → Save private draft & preview**. Select **Publish now** to release it within this local database. A second browser profile can see public creations. Files persist under `.local`. For optional GitHub OAuth use `node --env-file=.env server.mjs` after reading [deployment notes](docs/DEPLOYMENT.md).
 
-The standalone **Runbit.html** includes discovery, the sample prompts and seven demos. Open in a modern browser. It contains only fixtures. Accounts, sharing, the CLI, persistence and community writes use the full server.
+The standalone **Runbit.html** is a read-only preview of the same catalog (cover images load from the creators' repositories). Accounts, sharing, the CLI, persistence and community writes use the full server. `node scripts/pages.mjs` turns it into a GitHub Pages site (`.github/workflows/pages.yml`).
 
 ## Development
 
@@ -28,4 +28,3 @@ Run `node skills/runbit-share/run.mjs install` from the checkout. The installer 
 [Progress](docs/PROGRESS.md) · [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) · [Launch playbook](docs/LAUNCH_PLAYBOOK.md) · [Security](SECURITY.md)
 
 Project source is AGPL-3.0-only. The standalone skill including its schema is Apache-2.0. See the respective LICENSE files. These licenses do not cover community submissions. The full brief in the working directory is owner planning material and excluded from the intended public repository.
-

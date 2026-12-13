@@ -497,7 +497,7 @@ export const app = createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; img-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-src 'none'",
+      "default-src 'self'; img-src 'self' blob: data: https://raw.githubusercontent.com https://pocket.openai.chatgpt.site; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-src 'none'",
     );
     need(req.headers.host === base.slice(7), "Loopback only", 403);
     const path = new URL(req.url, base).pathname,

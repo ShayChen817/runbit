@@ -1,14 +1,40 @@
 // Public GitHub projects whose creators state they were built with GPT-6.3 Astra.
 // Checked on 2026-12-13 with the GitHub REST API (repository, license, latest
 // commit) and an HTTPS request to each demo. Runbit hosts none of this work:
-// entries link out, copy no screenshots, prompts or code, and carry no votes.
+// entries link out and copy no code or prompts. Cover images are loaded from
+// the creator's own repository or site at a pinned commit, credited on the
+// page, and never stored by Runbit. Entries carry no seeded votes.
 // Descriptions are Runbit's own one-line summaries. Re-check with
 // `npm run verify:catalog` before relying on them; remove an entry on request.
 export const CHECKED = "2026-12-13";
 export const catalog = [
   {
+    // Added at the owner's request. The repository, README and project page
+    // do not name an AI model, so none is attributed.
+    id: "ghedinburgh",
+    image:
+      "https://raw.githubusercontent.com/w1379/Edinburgh-Through-the-Lens/bc4d6501532825e0e4084b5fcfa266bb7bd1f307/docs/gallery/01-waverley-bridge.webp",
+    featured: true,
+    model: null,
+    title: "Edinburgh Through the Lens",
+    creator: "w1379",
+    repo: "https://github.com/w1379/Edinburgh-Through-the-Lens",
+    commit: "bc4d65015328",
+    demo: "https://w1379.com/works/edinburgh/",
+    license: null,
+    category: "3D Experiences",
+    agent: "",
+    created: "2026-12-12T10:04:47Z",
+    claim:
+      "Repository: a procedural Blender and Python reconstruction of Edinburgh's Old Town with the full 3D build public. The creator does not name the AI model used",
+    description:
+      "Rain-soaked Edinburgh Old Town rebuilt in Blender from real street and elevation data: fourteen stills, a 44-second film and two interactive panoramas, with the build scripts public.",
+  },
+  {
     // Official: shown by OpenAI itself on the GPT-6.3 Astra launch page.
     id: "oaipocketarcade",
+    image:
+      "https://pocket.openai.chatgpt.site/assets/pocket-blueprint-796af200fb05.jpg",
     featured: true,
     title: "Pocket Arcade",
     official: true,
@@ -29,6 +55,8 @@ export const catalog = [
   },
   {
     id: "ghstormrun",
+    image:
+      "https://raw.githubusercontent.com/StarKnightt/storm-run/10ef3e2073a7b21bedb528dfca7e6f42fd109c94/checks/round-4/hero.jpg",
     featured: true,
     title: "Storm Run",
     creator: "StarKnightt",
@@ -45,6 +73,8 @@ export const catalog = [
   },
   {
     id: "ghfruitblade",
+    image:
+      "https://raw.githubusercontent.com/asv3nd3r/fruit-blade/43ec66db8ceca587ee70897e7e531749443d6ecd/preview.jpg",
     featured: true,
     title: "Fruit Blade",
     creator: "asv3nd3r",
@@ -61,6 +91,8 @@ export const catalog = [
   },
   {
     id: "ghcryptbound",
+    image:
+      "https://raw.githubusercontent.com/keijiro/astra-cryptbound/fe53527ab67982daf9c11952a1c032a65549b8fb/Docs/Screenshots/Guardian.jpg",
     title: "Cryptbound",
     creator: "keijiro",
     repo: "https://github.com/keijiro/astra-cryptbound",
@@ -92,6 +124,8 @@ export const catalog = [
   },
   {
     id: "ghtangzhang",
+    image:
+      "https://raw.githubusercontent.com/Yaremo/tangzhang/5d587b911b8380389da7eec2a02866a45afbf3c6/docs/showcase/home-day.png",
     featured: true,
     title: "Trip / Ledger (趟账)",
     creator: "Yaremo",
@@ -110,6 +144,8 @@ export const catalog = [
   },
   {
     id: "ghunbuiltempires",
+    image:
+      "https://raw.githubusercontent.com/ashlikesai/unbuilt-empires/0e39894a591ca36cb069308c418ce84389f6ab27/assets/preview-01-raising-helios.jpg",
     title: "Unbuilt Empires",
     creator: "ashlikesai",
     repo: "https://github.com/ashlikesai/unbuilt-empires",
@@ -125,6 +161,8 @@ export const catalog = [
   },
   {
     id: "ghsixteenpoints",
+    image:
+      "https://raw.githubusercontent.com/bargerwb/sixteen-points/83d5be82cfef45262ad9efa112e2eb0f0dc06c64/stills/touch.jpg",
     title: "Sixteen Points",
     creator: "bargerwb",
     repo: "https://github.com/bargerwb/sixteen-points",
@@ -143,6 +181,8 @@ export const catalog = [
   },
   {
     id: "ghlunch",
+    image:
+      "https://raw.githubusercontent.com/gbo-dev/lunch/62795c02628a3c026bf04bf494c0f89237cf3e10/docs/images/applications.png",
     title: "L(a)unch",
     creator: "gbo-dev",
     repo: "https://github.com/gbo-dev/lunch",
@@ -164,12 +204,15 @@ export function seedCatalog(db) {
     "Links to public GitHub projects. Not a person and not a Runbit member. Creators are credited on each post.",
   );
   for (const c of catalog) {
-    const { id, created, featured, ...rest } = c;
+    const { id, created, featured, model = "astra", ...rest } = c;
     db.prepare(
-      "insert or ignore into posts values(?,?,'project','astra',?,'public',?,?,null)",
+      // Curated fields refresh on every start; moderator choices (featured,
+      // removed) and community votes and comments are kept.
+      "insert into posts values(?,?,'project',?,?,'public',?,?,null) on conflict(id) do update set data=excluded.data,model=excluded.model where posts.owner='github_links'",
     ).run(
       id,
       CATALOG_OWNER,
+      model,
       Date.parse(created),
       JSON.stringify({ ...rest, external: true, checked: CHECKED }),
       featured ? 1 : 0,

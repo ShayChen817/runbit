@@ -14,14 +14,11 @@ p.setDefaultTimeout(5000);
 p.on("pageerror", console.error);
 try {
   await p.goto(pathToFileURL("artifacts/Runbit.html").href);
-  await p.click("[data-a=play][data-id=ember]");
   // The hero leads with real linked work; its demo opens externally.
   await p.waitForSelector(".hero a[target=_blank]");
-  await p.click("#game canvas");
-  await p.click("[data-a=close]");
   await p.click(".hero h1 a");
   await p.waitForSelector("#comments");
-  console.log("PASS offline gameplay and route");
+  console.log("PASS offline route");
 } finally {
   await b.close();
 }

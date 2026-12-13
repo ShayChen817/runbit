@@ -42,7 +42,13 @@ for (const c of catalog) {
     const text =
       (repo.description || "") +
       (readme ? Buffer.from(readme.content, "base64").toString() : "");
-    if (!/astra/i.test(text)) problems.push("Astra claim no longer found");
+    if (c.model !== null && !/astra/i.test(text))
+      problems.push("Astra claim no longer found");
+  }
+  if (c.image) {
+    const r = await fetch(c.image, { method: "HEAD" }).catch(() => null);
+    if (!r?.ok || !/^image\//.test(r.headers.get("content-type") || ""))
+      problems.push("Cover image unavailable: " + (r?.status ?? "network"));
   }
   if (c.demo) {
     const r = await fetch(c.demo, {

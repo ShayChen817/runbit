@@ -7,7 +7,6 @@
 - Relevant source references are in docs/BRIEF.md in the owner checkout. Release links also live in db/seed.mjs. Registry dates are manually checked, with no automated publication. Agents in projects remain labels and do not masquerade as model releases.
 - Product name, palette and pixel elements are controlled by app.js, style.css, ui.js and icon.svg. HTML, metadata and CLI copy still contain literal Runbit references. Use a branding pass before renaming.
 
-
 ## Second session (2026-12-13)
 
 - Git was initialized in D:\Runbit (branch `main`, no remote). The `.gitignore` keeps `.local/`, `.runbit/`, `artifacts/`, the brief and the handoff out of commits. `.gitattributes` forces LF.
@@ -19,3 +18,12 @@
 - Codex Desktop logs have no `event_msg:user_message`. Prompt candidates come from user `response_item` messages, filtering injected blocks that start with `<` or `# AGENTS.md`. They are only candidates: nothing is public until the creator selects it.
 - Elapsed time and active time are separate fields. Active time is only the sum of `task_complete.duration_ms`; it is never derived from timestamps.
 - Added OpenAI's own launch example: **Pocket Arcade** (https://pocket.openai.chatgpt.site/), the only example on the GPT-6.3 Astra launch page with a public URL. It is labeled "Official demo", credits OpenAI, links the announcement and has no source or license. The launch page's furniture-store and ice-cream-shop examples have no public URL, so they are not listed. OpenAI's Playco case study is about GPT-6 Astra (September 2026), a different release that is not in the registry, so it is not linked either.
+
+## 2026-12-13 · Third session: real content only
+
+- **All built-in sample projects, users and discussions are removed** at the owner's request ("把sample都去了"). `seed()` now deletes `data.fixture` posts and their passwordless authors from older databases. The original canvas miniatures remain in `public/play.js` but no content uses them.
+- **Covers are the creators' own screenshots**, loaded at a pinned commit from `raw.githubusercontent.com` (or OpenAI's demo host for Pocket Arcade) with `referrerpolicy=no-referrer` and credited on the detail page. Runbit does not copy or store them. The CSP `img-src` allows only those two hosts. `verify:catalog` checks each image still resolves.
+- **Edinburgh Through the Lens** (w1379) was added at the owner's request. Neither its repository, README nor project page names an AI model, so it is listed as "Model not stated" and is not attached to the Astra drop. It has no license file, so it is not labeled open source.
+- Catalog rows now refresh their curated fields on every start (`on conflict … where owner='github_links'`), keeping moderator and community state.
+- Home: a "New drop" banner counts only real linked creations; the hero leads with the official demo and real projects.
+- Public preview: GitHub Pages serves the read-only offline bundle (noindex, robots disallow) because no Vercel/Supabase/Cloudflare account is signed in on this machine. It is not the community backend.

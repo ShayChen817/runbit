@@ -56,42 +56,29 @@ try {
   await snap("compact");
   await act("grid");
   await act("filter");
-  await p.selectOption("dialog select[name=model]", "neon");
+  await p.selectOption("dialog select[name=model]", "astra");
   await submit();
-  assert.equal(await p.locator(".card").count(), 2);
+  assert.equal(await p.locator(".card").count(), 8);
   await act("clear");
-  for (let id of [
-    "ember",
-    "orbit",
-    "isle",
-    "cafe",
-    "beats",
-    "forest",
-    "drift",
-  ]) {
-    await click("[data-a=play][data-id=" + id + "]");
-    await p.locator("#game canvas").click();
-    if (id === "ember") await snap("play");
-    await act("close");
-  }
-  await p.context().grantPermissions(["clipboard-write", "clipboard-read"]);
-  await goto("/projects/ember");
-  await snap("detail");
-  await act("copy");
-  assert.match(
-    await p.evaluate(() => navigator.clipboard.readText()),
-    /runner/,
+  // No built-in samples: every card is a real linked project with a real image.
+  const home = await p.locator("main").innerText();
+  assert.doesNotMatch(home, /\bSample\b/);
+  assert.equal(
+    await p.locator(".card img").count(),
+    await p.locator(".card").count(),
   );
-  await act("share");
-  await p.waitForSelector("#download[href]");
-  await snap("share");
-  await act("close");
+  // Real demos open on the creator's site, isolated from Runbit.
+  for (const a of await p.locator('.card a[target="_blank"]').all())
+    assert.equal(await a.getAttribute("rel"), "noopener noreferrer");
+  await goto("/projects/ghedinburgh");
+  await snap("detail");
+  assert.match(await p.locator("main").innerText(), /Model not stated/);
+  await p.context().grantPermissions(["clipboard-write", "clipboard-read"]);
   for (let url of [
     "/models/openai/astra",
     "/prompts",
-    "/discussions/input",
+    "/discussions",
     "/skill",
-    "/u/arcade",
   ]) {
     await goto(url);
     await snap(url.split("/").pop());
@@ -142,6 +129,15 @@ try {
   assert.match(facts, /Active agent time\s+10 min/);
   await act("publish");
   await p.waitForSelector("[data-a=up]");
+  await act("copy");
+  assert.match(
+    await p.evaluate(() => navigator.clipboard.readText()),
+    /Make a loop/,
+  );
+  await act("share");
+  await p.waitForSelector("#download[href]");
+  await snap("share");
+  await act("close");
   await act("up");
   await p.waitForSelector("[data-a=up].on");
   await act("bookmark");
@@ -217,11 +213,12 @@ try {
   await t.waitForSelector(".brand");
   await t.tap('nav.mobile a[href="/models"]');
   await t.waitForURL(/\/models$/);
-  await t.goto(base + "/projects/ember");
-  await t.waitForSelector("[data-a=play]");
-  await t.tap("[data-a=play]");
-  await t.tap("#game canvas");
-  await t.screenshot({ path: "artifacts/touch-play.png" });
+  await t.goto(base + "/");
+  await t.waitForSelector(".card h3 a");
+  await t.tap(".card h3 a");
+  await t.waitForURL(/\/projects\//);
+  await t.waitForSelector(".showcase img");
+  await t.screenshot({ path: "artifacts/touch-detail.png" });
   await phone.close();
   assert.deepEqual(errors, []);
   console.log("PASS browser flows");

@@ -76,7 +76,7 @@ const path = (p) =>
 const route = (m) =>
   "/models/" + m.provider.toLowerCase().replace(/[^a-z0-9]/g, "") + "/" + m.id;
 const modelname = (p) =>
-  model(p.model)?.name || p.reportedModel || "Unknown model";
+  model(p.model)?.name || p.reportedModel || "Model not stated";
 const provider = (m) =>
   '<span class="provider ' +
   ({ OpenAI: "lime", Google: "blue", Anthropic: "orange" }[m?.provider] || "") +
@@ -107,11 +107,15 @@ const launch = (p, long = false) =>
 const cover = (p, wide = false) =>
   p.images?.length
     ? '<img alt="" src="/media/' + p.images[0] + '">'
-    : '<canvas aria-hidden="true" data-art="' +
-      e(p.art || (p.external ? "cart:" + p.category + ":" + p.id : "beats")) +
-      '" ' +
-      (wide ? "data-wide" : "") +
-      "></canvas>";
+    : p.image
+      ? '<img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' +
+        e(p.image) +
+        '">'
+      : '<canvas aria-hidden="true" data-art="' +
+        e(p.art || (p.external ? "cart:" + p.category + ":" + p.id : "beats")) +
+        '" ' +
+        (wide ? "data-wide" : "") +
+        "></canvas>";
 const count = (p) => db.comments.filter((c) => c.post === p.id).length;
 const save = (p) =>
   B(
@@ -254,7 +258,7 @@ function dropAlert() {
     real = on.filter((p) => p.external).length,
     playable = on.filter((p) => p.external && p.demo).length;
   return `<section class="alert" aria-label="Latest model drop"><span class="live">${I("bolt")}New drop</span>
-<div class="grow"><b>${provider(m)} ${e(m.name)}</b><span class="meta">${e(m.provider)} · ${date(m.day)} · ${real} real creations linked${playable ? " · " + playable + " playable now" : ""}${on.length > real ? " · " + (on.length - real) + " samples" : ""}</span></div>
+<div class="grow"><b>${provider(m)} ${e(m.name)}</b><span class="meta">${e(m.provider)} · ${date(m.day)} · ${real} real creations linked${playable ? " · " + playable + " playable now" : ""}</span></div>
 ${A(route(m), I("play") + "Explore the drop", "btn primary")}${B("submit", "Share yours", "btn", m.id)}</section>`;
 }
 // A scrolling row of real projects, linked from their creators.
@@ -368,7 +372,7 @@ function detail(p) {
     mine = user?.name === p.owner;
   return `<div class="narrow stack">${draft ? '<div class="panel row"><b>Private draft preview</b>' + B("publish", "Publish now", "btn primary", p.id) + "</div>" : ""}
 <section class="panel stack"><div class="meta">${who(p)} · ${chip(p)} · ${date(p.created)}</div>${p.external ? linkedNotice(p) : ""}${p.fixture ? '<p class="notice">Sample project built into this demo. The creator name, model attribution and prompt are illustrative, not real community data.</p>' : ""}
-<h1>${e(p.title)}</h1>${p.art || p.external || p.images?.length ? '<div class="showcase">' + cover(p, true) + "</div>" : ""}
+<h1>${e(p.title)}</h1>${p.art || p.external || p.images?.length ? '<div class="showcase">' + cover(p, true) + "</div>" : ""}${p.image ? '<small class="meta">Image: ' + (p.official ? e(p.creator) + "'s demo site" : "from " + e(p.creator) + "'s repository") + " · shown as a link preview, not stored by Runbit</small>" : ""}
 ${(p.images || [])
   .slice(1)
   .map((k) => '<img alt="Additional screenshot" src="/media/' + k + '">')
@@ -616,7 +620,7 @@ function content() {
     talk = posts.filter((p) => p.kind === "discussion");
   const missing = "<h1>Page unavailable</h1>" + A("/", "Return home", "btn");
   if (!section)
-    return `${dropAlert()}<div class="spot">${hero()}<section class="panel drops"><div class="row"><h2>${I("bolt")}Model drops</h2>${A("/models", "View all " + I("right"))}</div>${drops(db.models.slice(0, 3))}</section></div>${realStrip()}${feed(projects)}`;
+    return `${dropAlert()}<div class="spot">${hero()}<section class="panel drops"><div class="row"><h2>${I("bolt")}Model drops</h2>${A("/models", "View all " + I("right"))}</div>${drops(db.models.slice(0, 3))}</section></div>${feed(projects, "Real creations")}`;
   if (section === "models") {
     if (!id)
       return (
