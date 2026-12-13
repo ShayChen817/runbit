@@ -96,6 +96,17 @@ const stats = {
   build: process.env.GITHUB_SHA || "local",
 };
 console.log(stats);
+if (process.env.GITHUB_ACTIONS === "true")
+  console.log(
+    "RUNBIT_LINKS " +
+      JSON.stringify(
+        Object.fromEntries(
+          catalog
+            .filter((p) => p.linkChecked)
+            .map((p) => [p.id, p.linkChecked]),
+        ),
+      ),
+  );
 writeFileSync("_site/stats.json", JSON.stringify(stats));
 const urls = [SITE];
 for (const p of data.posts) {

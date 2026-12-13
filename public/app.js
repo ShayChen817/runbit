@@ -15,6 +15,14 @@ import {
   hydrateBoard,
   reviewIssue,
 } from "./community.js";
+const hosted = !!globalThis.RUNBIT_CLOUD;
+let cloudError = "";
+if (hosted)
+  try {
+    await cloud.init();
+  } catch (err) {
+    cloudError = err.message;
+  }
 const fixtures = globalThis.RUNBIT_PREVIEW;
 const liveSite = !!globalThis.RUNBIT_PUBLIC;
 const authorKey = (p) =>
@@ -354,9 +362,15 @@ const launch = (p, long = false) =>
     : p.demo
       ? playLink(p, long)
       : "";
+const shot = (k, alt = "") =>
+  '<img alt="' +
+  alt +
+  '" ' +
+  (hosted ? 'data-photo="' + e(k) + '"' : 'src="/media/' + e(k) + '"') +
+  ">";
 const cover = (p, wide = false) =>
   p.images?.length
-    ? '<img alt="" src="/media/' + p.images[0] + '">'
+    ? shot(p.images[0])
     : p.image
       ? '<img alt="" loading="lazy" decoding="async" data-fallback="' +
         e("cart:" + p.category + ":" + p.id) +
@@ -484,6 +498,7 @@ document.addEventListener(
   true,
 );
 function draw(root = document) {
+  if (hosted) cloud.hydrate(root);
   root
     .querySelectorAll("canvas[data-art]")
     .forEach((c) => scene(c, c.dataset.art, c.hasAttribute("data-wide")));
@@ -494,6 +509,7 @@ function toast(t) {
   timer = setTimeout(() => ($("#toast").textContent = ""), 3500);
 }
 async function api(action, payload) {
+  if (hosted) return cloud.call(action, payload);
   let r = await fetch(
       "/api/v1/" + action,
       payload
@@ -509,7 +525,7 @@ async function api(action, payload) {
   return x;
 }
 async function load() {
-  db = fixtures || (await api("feed"));
+  db = hosted ? await cloud.feed(fixtures) : fixtures || (await api("feed"));
   db.models.sort(byRelease);
   if (liveSite) {
     try {
@@ -543,6 +559,13 @@ dlg.onclose = () => {
   dlg.className = "";
 };
 function login(reg = false) {
+  if (hosted)
+    return modal(
+      "Join Runbit",
+      "<p>Use your GitHub identity to publish, comment and save projects. Your GitHub username is public. Drafts stay private until you publish.</p>" +
+        B("github-login", "Continue with GitHub", "btn primary") +
+        A("/policy", "Privacy & community rules"),
+    );
   if (fixtures)
     return modal(
       "Offline arcade",
@@ -590,7 +613,7 @@ function shell() {
       .join(
         "",
       )}${A("/models", "All model communities", "comm more")}<hr><small>Library</small>${linkNav("/bookmarks", "save", "Bookmarks")}${liveSite ? "" : linkNav("/drafts", "list", "My drafts")}${linkNav("/skill", "chip", "Install skill")}${user?.admin ? linkNav("/admin", "filter", "Admin") : ""}
-<div class="railfoot">${A("/about", "About Runbit")}${A("/policy", "Community rules")}<a href="${fixtures ? "feed.xml" : "/feed.xml"}" class="rss" data-external>${I("bolt")}RSS: new drops and creations</a><span>${liveSite ? "Public beta" : fixtures ? "Read-only preview" : "Open source · AGPL"}</span></div></nav>
+<div class="railfoot">${A("/about", "About Runbit")}${A("/policy", "Community rules")}<a href="${fixtures ? "feed.xml" : "/feed.xml"}" class="rss" data-external>${I("bolt")}RSS: new drops and creations</a><span>${hosted ? "Community" : liveSite ? "Public beta" : fixtures ? "Read-only preview" : "Open source · AGPL"}</span></div></nav>
 <nav class="mobile">${linkNav("/", "home", "Home")}${linkNav("/models", "box", "Drops")}${B("submit", I("plus") + "Submit")}${linkNav("/discussions", "chat", "Discuss")}${B("menu", I("list") + "More")}</nav>`;
   $("footer").innerHTML =
     "Runbit · Real AI-built projects, linked from their creators. Model attributions show their source. " +
@@ -920,7 +943,7 @@ function detail(p) {
 ${p.art || p.external || p.images?.length ? '<div class="showcase">' + cover(p, true) + "</div>" : ""}
 ${(p.images || [])
   .slice(1)
-  .map((k) => '<img alt="Additional screenshot" src="/media/' + k + '">')
+  .map((k) => shot(k, "Additional screenshot"))
   .join("")}
 <div class="actions wrap">${launch(p, true)}${p.repo ? ext(p.repo, "GitHub", "btn") : ""}${p.prompt ? B("copy", I("copy") + "Copy prompt", "btn", p.id) : ""}
 ${p.promptsUrl ? '<span id="prompt-' + p.id + '">' + ext(p.promptsUrl, "Read prompt", "btn") + "</span>" : ""}${p.fileUrl ? ext(p.fileUrl, "View HTML", "btn") : ""}${draft ? "" : vote(p) + save(p) + B("share", "Share", "btn", p.id) + (liveSite ? ext(issueLink("[Report] " + p.id, "Please describe the issue without including private information."), "Report") : B("flag", "Report", "", p.id))}
@@ -980,6 +1003,8 @@ const SCHEMA_KEY = {
   agentVersion: "agent_version",
 };
 function reportFields(p) {
+  if (hosted)
+    return "<p class=meta>Only the fields above and selected screenshots will be saved. Usage logs and cost records stay on your device.</p>";
   const rows = REPORT_FIELDS.filter(([k]) => p[k] != null);
   if (!rows.length) return "";
   return (
@@ -1314,6 +1339,7 @@ function content() {
   if (section === "search") return feed(posts, "Search results", "all");
   if (section === "skill") return skill();
   if (section === "admin") return admin();
+  if (hosted && section === "authorize") return skill();
   if (section === "authorize")
     return (
       '<div class="panel"><h1>Authorize Runbit Share</h1><p>Check this code against your terminal. Grant permission to create private drafts for 15 minutes. No publish access.</p><pre>' +
@@ -1355,6 +1381,8 @@ function content() {
       A("/skill", "Share your session", "btn") +
       "</section>"
     );
+  if (hosted && section === "policy")
+    return '<section class="panel narrow stack"><h1>Community rules & privacy</h1><p>Credit creators. Only publish content you have permission to share. No impersonation, spam, harassment, private information or credentials. Report abuse from the post or comment.</p><p>Cloudflare serves this site. Supabase handles GitHub sign-in and stores account information including your email. Runbit shows your handle, bio, public posts, prompts and comments. Drafts, bookmarks and reports are private to your account and site operators. Delete your own projects on the detail page. Sign out on shared devices.</p><p>External previews and demos connect to their hosts. GitHub Issues, including program applications, are public.</p></section>';
   if (liveSite && section === "policy")
     return (
       '<section class="panel stack"><h1>Community rules & privacy</h1><p>Credit creators. Share only public material you have permission to publish. No spam, impersonation, harassment or secrets. Submit, claim and discuss through GitHub. All issues and comments are public. Runbit reads recent public threads from GitHub and loads previews from external hosts. Bookmarks and theme preferences stay in your browser.</p><p>Third-party demos open separately. Check licenses before reusing work. Report a broken link, ask for a correction or request removal through ' +
@@ -1370,13 +1398,14 @@ function render() {
   shell();
   main.innerHTML = content();
   draw(main);
-  if (liveSite) void hydrateBoard(main);
+  if (liveSite || (hosted && routeState.pathname.startsWith("/submissions/")))
+    void hydrateBoard(main);
   document.title =
     (main.querySelector("h1")?.textContent.trim() ||
       "New models. New creations.") +
     " · " +
     brand;
-  if (liveSite)
+  if (liveSite || hosted)
     for (const a of document.querySelectorAll(
       'a[href^="/"]:not([data-external])',
     ))
@@ -1415,18 +1444,24 @@ document.addEventListener("keydown", (ev) => {
   }
 });
 
+const shareURL = (p) =>
+  hosted
+    ? location.origin + "/#" + path(p)
+    : p.external
+      ? permalink(p)
+      : routeState.origin + path(p);
 async function share(p) {
   modal(
     "Share project",
     '<canvas id="buildcard" width="1200" height="630"></canvas><div class="actions wrap">' +
       B("link", "Copy project link", "btn primary", p.id) +
-      (p.external
+      (p.external || hosted
         ? B("badge", "Copy README badge", "btn", p.id) +
           ext(
             "https://twitter.com/intent/tweet?" +
               new URLSearchParams({
                 text: p.title + " · " + modelname(p) + " on Runbit",
-                url: permalink(p),
+                url: shareURL(p),
               }),
             "Share on X",
             "btn",
@@ -1443,7 +1478,7 @@ async function share(p) {
     );
   if (p.images?.length) {
     img = new Image();
-    img.src = "/media/" + p.images[0];
+    img.src = hosted ? await cloud.photo(p.images[0]) : "/media/" + p.images[0];
     await img.decode();
   }
   c.imageSmoothingEnabled = false;
@@ -1479,12 +1514,7 @@ async function share(p) {
     1100,
   );
   c.font = "23px monospace";
-  c.fillText(
-    brand + " / " + (p.external ? permalink(p) : routeState.origin + path(p)),
-    42,
-    583,
-    1100,
-  );
+  c.fillText(brand + " / " + shareURL(p), 42, 583, 1100);
   $("#download").href = el.toDataURL();
 }
 function error(err) {
@@ -1499,7 +1529,7 @@ document.addEventListener("click", async (ev) => {
       a &&
       !a.hasAttribute("data-external") &&
       (a.getAttribute("href")?.startsWith("/") ||
-        (liveSite && a.getAttribute("href")?.startsWith("#/"))) &&
+        ((liveSite || hosted) && a.getAttribute("href")?.startsWith("#/"))) &&
       !ev.ctrlKey &&
       !ev.metaKey
     ) {
@@ -1549,7 +1579,7 @@ document.addEventListener("click", async (ev) => {
       await navigator.clipboard.writeText(
         member
           ? badgeCode(SITE + "#/creators/" + id, member.number)
-          : badgeCode(permalink(p)),
+          : badgeCode(shareURL(p)),
       );
       return toast("README badge copied");
     }
@@ -1589,6 +1619,7 @@ document.addEventListener("click", async (ev) => {
         : "light";
       return render();
     }
+    if (hosted && act === "github-login") return await cloud.signIn();
     if (act === "login" || act === "register") return login(act === "register");
     if (act === "menu")
       return modal(
@@ -1610,9 +1641,9 @@ document.addEventListener("click", async (ev) => {
               A(path(db.posts.find((x) => x.id === n.post)), e(n.body)),
             )
             .join("") +
-          B("revoke", "Revoke skill access") +
+          (hosted ? "" : B("revoke", "Revoke skill access")) +
           B("logout", "Sign out") +
-          B("delete-account", "Delete account") +
+          (hosted ? "" : B("delete-account", "Delete account")) +
           "</div>",
       );
     if (act === "sort") {
@@ -1670,13 +1701,7 @@ document.addEventListener("click", async (ev) => {
     }
     if (["install", "copy", "link"].includes(act)) {
       await navigator.clipboard.writeText(
-        act === "install"
-          ? command
-          : act === "copy"
-            ? p.prompt
-            : p?.external
-              ? permalink(p)
-              : routeState.origin + routeState.pathname,
+        act === "install" ? command : act === "copy" ? p.prompt : shareURL(p),
       );
       btn.textContent = "Copied!";
       setTimeout(() => {
@@ -1690,9 +1715,9 @@ document.addEventListener("click", async (ev) => {
       }, 1400);
       return;
     }
-    if (act === "share") return share(p);
+    if (act === "share") return await share(p);
     if (!user) {
-      if (act === "submit") sessionStorage.setItem("pendingSubmit", id);
+      if (act === "submit") sessionStorage.setItem("pendingSubmit", id || "");
       return login();
     }
     if (act === "submit") return submit(id);
@@ -1926,5 +1951,19 @@ document.addEventListener("submit", async (ev) => {
     if (btn) btn.disabled = false;
   }
 });
-await load();
+try {
+  await load();
+} catch (err) {
+  if (!hosted) throw err;
+  db = fixtures;
+  user = null;
+  cloudError =
+    "Community unavailable. Showing the catalog only. Reload to reconnect.";
+}
 render();
+if (hosted && cloudError) toast(cloudError);
+if (hosted && user && sessionStorage.getItem("pendingSubmit") !== null) {
+  const pending = sessionStorage.pendingSubmit;
+  sessionStorage.removeItem("pendingSubmit");
+  submit(pending);
+}

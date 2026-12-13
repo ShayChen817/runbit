@@ -1,5 +1,7 @@
 import { e } from "./ui.js";
-export const SITE = "https://shaychen817.github.io/runbit/";
+export const SITE = globalThis.RUNBIT_CLOUD
+  ? "https://playrunbit.pages.dev/"
+  : "https://shaychen817.github.io/runbit/";
 export const board = "https://github.com/ShayChen817/runbit/issues";
 export const issueLink = (title, body = "") =>
   board + "/new?" + new URLSearchParams({ title, body });
