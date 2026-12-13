@@ -2400,3 +2400,19 @@ img.provider.logo {
 .ticket .pxl {
   color: #141620;
 }
+.showcase video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+.xstat {
+  white-space: nowrap;
+  font-size: 12px;
+  opacity: 0.8;
+}
+.notice blockquote {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 3px solid currentColor;
+}

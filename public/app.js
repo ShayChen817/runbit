@@ -26,7 +26,7 @@ if (hosted)
 const fixtures = globalThis.RUNBIT_PREVIEW;
 const liveSite = !!globalThis.RUNBIT_PUBLIC;
 const authorKey = (p) =>
-  p.social && !p.repo
+  (p.social || p.listed) && !p.repo
     ? "x-" + p.handle
     : p.official
       ? "official-" + p.creator.replace(/[^\w-]/g, "")
@@ -46,7 +46,13 @@ function authorCredit(p) {
     ) +
     (founder ? memberBadge(founder.number) : "") +
     '<span class="badge ext">' +
-    (p.social ? "Creator post" : p.collection ? "HTML study" : "GitHub link") +
+    (p.listed
+      ? "X post · public list"
+      : p.social
+        ? "Creator post"
+        : p.collection
+          ? "HTML study"
+          : "GitHub link") +
     "</span>"
   );
 }
@@ -273,6 +279,10 @@ const kinds = [
   "Engineering",
   "Developer Tools",
   "Experimental Projects",
+  "Films & Video",
+  "Art & Visuals",
+  "Model Comparisons",
+  "Official Demos",
 ];
 const B = (a, t, cls = "", id = "", title = "") =>
   `<button type="button" class="${cls}" data-a="${a}" data-id="${e(id)}" ${title ? 'aria-label="' + e(title) + '" title="' + e(title) + '"' : ""}>${t}</button>`;
@@ -347,6 +357,20 @@ const chip = (p) =>
           : modelname(p),
       );
 const playable = (p) => p.art || p.demo;
+const clock = (s) =>
+  Math.floor(s / 60) + ":" + String(Math.round(s % 60)).padStart(2, "0");
+const short = (n) =>
+  n >= 1e6
+    ? (n / 1e6).toFixed(1).replace(".0", "") + "M"
+    : n >= 1e3
+      ? (n / 1e3).toFixed(1).replace(".0", "") + "K"
+      : String(n);
+// Public numbers from X, with the date they were read. Runbit does not
+// refresh them, so they are labelled as a snapshot.
+const xstats = (p) =>
+  p.stats
+    ? `<span class="xstat" title="On X, as of ${e(date(Date.parse(p.stats.at)))}">♥ ${short(p.stats.likes || 0)}${p.stats.views ? " · " + short(p.stats.views) + " views" : ""}</span>`
+    : "";
 // Linked work plays on the creator's own site, one click from any card.
 const PLAY_KINDS = [
   "Games",
@@ -391,13 +415,15 @@ const cover = (p, wide = false) =>
         "></canvas>";
 const count = (p) => db.comments.filter((c) => c.post === p.id).length;
 const save = (p) =>
-  B(
-    "bookmark",
-    I("save"),
-    db.saved.includes(p.id) ? "on" : "",
-    p.id,
-    db.saved.includes(p.id) ? "Remove bookmark" : "Bookmark",
-  );
+  hosted && p.listed
+    ? ""
+    : B(
+        "bookmark",
+        I("save"),
+        db.saved.includes(p.id) ? "on" : "",
+        p.id,
+        db.saved.includes(p.id) ? "Remove bookmark" : "Bookmark",
+      );
 const vote = (p) =>
   liveSite
     ? ""
@@ -445,6 +471,10 @@ const CORNER_ICONS = {
   Engineering: "bolt",
   "Music & Audio": "hot",
   "Experimental Projects": "filter",
+  "Films & Video": "play",
+  "Art & Visuals": "sun",
+  "Model Comparisons": "copy",
+  "Official Demos": "user",
 };
 function corners() {
   const live = db.posts.filter(
@@ -470,13 +500,23 @@ ${
     ? `<a class="cover playable" href="${e(english(p.demo))}" target="_blank" rel="noopener noreferrer">${cover(p)}<span class="tag">${e(p.category)}</span><span class="go">${I("play")}${verb(p)} now ↗</span><span class="sr">${e(p.title)} on the creator's site, new tab</span></a>`
     : A(
         path(p),
-        cover(p) + '<span class="tag">' + e(p.category) + "</span>",
+        cover(p) +
+          '<span class="tag">' +
+          e(p.category) +
+          "</span>" +
+          (p.video
+            ? '<span class="go">' +
+              I("play") +
+              "Watch " +
+              clock(p.video.seconds) +
+              "</span>"
+            : ""),
         "cover",
       )
 }
 <div class="inside"><div class="row"><h3>${A(path(p), e(p.title))}</h3>${launch(p)}</div>
 <div class="meta">${who(p)}<span>·</span>${chip(p)}</div>
-<div class="meta stats">${vote(p)}${comments(p)}${meter(p)}<span class="push"></span>${p.prompt || p.promptsUrl ? A(path(p) + "#prompt-" + p.id, I("code") + "<span class=sr>View prompt</span>", "prompticon") : ""}${p.repo ? ext(p.repo, "GitHub") : ""}${save(p)}</div></div></article>`;
+<div class="meta stats">${p.listed ? xstats(p) : vote(p) + comments(p)}${meter(p)}<span class="push"></span>${p.prompt || p.promptsUrl ? A(path(p) + "#prompt-" + p.id, I("code") + "<span class=sr>View prompt</span>", "prompticon") : ""}${p.repo ? ext(p.repo, "GitHub") : ""}${save(p)}</div></div></article>`;
 function compact(p) {
   if (p.state === "draft")
     return `<article class="compact"><div class="grow"><h3>${A(path(p), e(p.title))}</h3><div class="meta">Private · ${e(p.kind)} · ${date(p.created)}</div></div>${B("edit", "Edit", "btn", p.id)}${B("delete", "Delete", "", p.id)}</article>`;
@@ -531,9 +571,71 @@ async function api(action, payload) {
   if (!r.ok) throw Error(x.error);
   return x;
 }
+// Thousands of creations from public-domain lists load after the first
+// paint, so the arcade opens fast and the bundle stays small.
+let listed = [];
+const safe = (u) => u == null || /^https:\/\/[^\s"<>]+$/.test(u);
+const fromList = (x) => ({
+  ...x,
+  kind: "project",
+  state: "public",
+  external: true,
+  listed: true,
+  owner: null,
+  imageFrom: "x",
+  handle: x.official ? "" : x.creatorUrl.split("/").pop(),
+  created: Date.parse(x.created),
+  score: 0,
+  mine: 0,
+  demo: x.demo || null,
+  sourcePage: x.post,
+});
+function withLists() {
+  if (!listed.length || db.posts.some((p) => p.listed)) return;
+  const norm = (u) => u.toLowerCase().replace(/\/$/, "");
+  const seen = new Set(
+    db.posts.flatMap((p) =>
+      [p.demo, p.repo, p.sourcePage].filter(Boolean).map(norm),
+    ),
+  );
+  db.posts.push(
+    ...listed.filter(
+      (p) => ![p.post, p.demo, p.repo].some((u) => u && seen.has(norm(u))),
+    ),
+  );
+}
+async function fetchLists() {
+  if (!hosted && !liveSite) return;
+  try {
+    const res = await fetch(
+      location.origin + location.pathname.replace(/[^/]*$/, "") + "lists.json",
+    );
+    if (!res.ok) return;
+    listed = (await res.json())
+      .filter(
+        (x) =>
+          /^[a-z0-9_-]+$/i.test(x.id) &&
+          model(x.model) &&
+          kinds.includes(x.category) &&
+          [x.post, x.demo, x.repo, x.image, x.creatorUrl, x.video?.mp4].every(
+            safe,
+          ),
+      )
+      .map(fromList);
+    withLists();
+    if (!document.activeElement?.matches("input,textarea,select")) {
+      const y = scrollY;
+      render();
+      scrollTo(0, y);
+    }
+  } catch {
+    // The catalog still works without the lists.
+  }
+}
 async function load() {
   db = hosted ? await cloud.feed(fixtures) : fixtures || (await api("feed"));
   db.models.sort(byRelease);
+  withLists();
   if (liveSite) {
     try {
       const stored = JSON.parse(localStorage.runbitBookmarks || "[]");
@@ -620,13 +722,14 @@ function shell() {
       .join(
         "",
       )}${A("/models", "All model communities", "comm more")}<hr><small>Library</small>${linkNav("/bookmarks", "save", "Bookmarks")}${liveSite ? "" : linkNav("/drafts", "list", "My drafts")}${linkNav("/skill", "chip", "Install skill")}${user?.admin ? linkNav("/admin", "filter", "Admin") : ""}
-<div class="railfoot">${A("/about", "About Runbit")}${A("/policy", "Community rules")}<a href="${fixtures ? "feed.xml" : "/feed.xml"}" class="rss" data-external>${I("bolt")}RSS: new drops and creations</a><span>${hosted ? "Community" : liveSite ? "Public beta" : fixtures ? "Read-only preview" : "Open source · AGPL"}</span></div></nav>
+<div class="railfoot">${A("/about", "About Runbit")}${A("/policy", "Community rules")}<a href="${fixtures ? "feed.xml" : "/feed.xml"}" class="rss" data-external>${I("bolt")}RSS: new drops and creations</a><a href="mailto:shay04817@gmail.com" data-external>Feedback: shay04817@gmail.com</a><span>${hosted ? "Community" : liveSite ? "Public beta" : fixtures ? "Read-only preview" : "Open source · AGPL"}</span></div></nav>
 <nav class="mobile">${linkNav("/", "home", "Home")}${linkNav("/models", "box", "Drops")}${B("submit", I("plus") + "Submit")}${linkNav("/discussions", "chat", "Discuss")}${B("menu", I("list") + "More")}</nav>`;
   $("footer").innerHTML =
     "Runbit · Real AI-built projects, linked from their creators. Model attributions show their source. " +
     A("/about", "About") +
     A("/policy", "Privacy & terms") +
-    A("/skill", "Install skill");
+    A("/skill", "Install skill") +
+    '<a href="mailto:shay04817@gmail.com" data-external>Contact</a>';
 }
 const made = (m) =>
   db.posts.filter(
@@ -909,19 +1012,22 @@ function feed(posts, title = "Community arcade", mode = "project") {
       (!filters.repo || p.repo) &&
       (!filters.period || Date.now() - p.created < filters.period * 86400000),
   );
+  const likes = (p) => p.stats?.likes || 0;
   arr.sort((a, b) =>
     sort === "New"
       ? b.created - a.created
       : sort === "Top"
-        ? b.score - a.score
+        ? b.score - a.score || likes(b) - likes(a)
         : sort === "Proof"
           ? proofScore(b) - proofScore(a) || hot(b) - hot(a)
           : hot(b) - hot(a),
   );
   // A bulk import cannot displace independent projects from the default feed.
   if (sort === "Hot" && mode === "project") {
-    const studies = arr.filter((p) => p.collection),
-      regular = arr.filter((p) => !p.collection);
+    const studies = arr
+        .filter((p) => p.collection || p.listed)
+        .sort((a, b) => likes(b) - likes(a)),
+      regular = arr.filter((p) => !p.collection && !p.listed);
     regular.sort(
       (a, b) =>
         Number(!!b.demo && !!b.image) - Number(!!a.demo && !!a.image) ||
@@ -985,20 +1091,41 @@ function detail(p) {
     mine = user?.name === p.owner;
   return `<div class="narrow stack">${draft ? '<div class="panel row"><b>Private draft preview</b>' + B("publish", "Publish now", "btn primary", p.id) + "</div>" : ""}
 <section class="panel stack"><h1>${e(p.title)}</h1><div class="meta">${who(p)} · ${chip(p)} · ${date(p.created)}</div>${p.fixture ? '<p class="notice">Sample project built into this demo. The creator name, model attribution and prompt are illustrative, not real community data.</p>' : ""}
-${p.art || p.external || p.images?.length ? '<div class="showcase">' + cover(p, true) + "</div>" : ""}
+${p.video ? '<div class="showcase"><video controls playsinline preload="none" poster="' + e(p.image) + '" src="' + e(p.video.mp4) + '"></video></div>' : p.art || p.external || p.images?.length ? '<div class="showcase">' + cover(p, true) + "</div>" : ""}
 ${(p.images || [])
   .slice(1)
   .map((k) => shot(k, "Additional screenshot"))
   .join("")}
 ${p.airtime ? '<div class="airtip"><b>' + e(p.input) + "</b> " + e(p.tip) + (hosted || liveSite ? ' <a class="on" data-external href="https://playrunbit.pages.dev/airtime/">All six games →</a>' : "") + "</div>" : ""}
-<div class="actions wrap">${launch(p, true)}${p.repo ? ext(p.repo, "GitHub", "btn") : ""}${p.prompt ? B("copy", I("copy") + "Copy prompt", "btn", p.id) : ""}
-${p.promptsUrl ? '<span id="prompt-' + p.id + '">' + ext(p.promptsUrl, "Read prompt", "btn") + "</span>" : ""}${p.fileUrl ? ext(p.fileUrl, "View HTML", "btn") : ""}${draft ? "" : vote(p) + save(p) + B("share", "Share", "btn", p.id) + (liveSite ? ext(issueLink("[Report] " + p.id, "Please describe the issue without including private information."), "Report") : B("flag", "Report", "", p.id))}
+<div class="actions wrap">${launch(p, true)}${p.post ? ext(p.post, "Original post on X", "btn") : ""}${p.repo ? ext(p.repo, "GitHub", "btn") : ""}${p.prompt ? B("copy", I("copy") + "Copy prompt", "btn", p.id) : ""}
+${p.promptsUrl ? '<span id="prompt-' + p.id + '">' + ext(p.promptsUrl, "Read prompt", "btn") + "</span>" : ""}${p.fileUrl ? ext(p.fileUrl, "View HTML", "btn") : ""}${draft ? "" : (p.listed ? xstats(p) : vote(p)) + save(p) + B("share", "Share", "btn", p.id) + (liveSite ? ext(issueLink("[Report] " + p.id, "Please describe the issue without including private information."), "Report") : B("flag", "Report", "", p.id))}
 ${mine ? B("edit", "Edit", "btn", p.id) + B("delete", "Delete", "", p.id) : ""}${user?.admin && !draft && p.kind === "project" ? B("feature", p.featured ? "Unfeature" : "Feature", "", p.id) : ""}</div>
-${p.demo || p.image ? '<p class="meta note">' + (p.demo ? "The demo is a third-party site and opens in a new tab without Runbit cookies. " : "") + (p.image ? "Image " + (p.imageFrom === "list" ? "from the public-domain list that features it" : p.imageFrom === "video" ? "is a frame from " + e(p.creator) + "'s launch video" : p.official || p.imageFrom === "site" ? "from " + e(p.creator) + "'s demo site" : "from " + e(p.creator) + "'s repository") + ", shown as a link preview and not stored by Runbit." : "") + "</p>" : ""}
+${
+  p.demo || p.image
+    ? '<p class="meta note">' +
+      (p.demo
+        ? "The demo is a third-party site and opens in a new tab without Runbit cookies. "
+        : "") +
+      (p.image
+        ? "Image " +
+          (p.imageFrom === "x"
+            ? "from the post on X"
+            : p.imageFrom === "list"
+              ? "from the public-domain list that features it"
+              : p.imageFrom === "video"
+                ? "is a frame from " + e(p.creator) + "'s launch video"
+                : p.official || p.imageFrom === "site"
+                  ? "from " + e(p.creator) + "'s demo site"
+                  : "from " + e(p.creator) + "'s repository") +
+          ", shown as a link preview and not stored by Runbit."
+        : "") +
+      "</p>"
+    : ""
+}
 <div class="prose">${markdown(p.description)}</div>
 ${p.external ? proofPanel(p) + linkedNotice(p) : ""}
-${p.kind === "project" ? buildDetails(p) : ""}</section>
-${p.prompt ? promptCard(p) : ""}${draft ? "" : thread(p)}
+${p.kind === "project" && !p.listed ? buildDetails(p) : ""}</section>
+${p.prompt ? promptCard(p) : ""}${draft ? "" : p.listed ? listTalk(p) : thread(p)}
 ${
   !draft && p.kind === "project"
     ? "<h2>Related creations</h2>" + related(p)
@@ -1076,7 +1203,7 @@ const fieldSource = (p, k) =>
 const REPO = "https://github.com/ShayChen817/runbit";
 function proofPanel(p) {
   const n = proofScore(p);
-  return `<div class="proofpanel"><div class="row"><b class="pxl">PROOF ${String(n).replace(".5", "½")}/5</b>${meter(p)}<span class="push"></span>${ext(REPO + "/issues/new?labels=claim&title=" + encodeURIComponent("Claim or correct: " + p.title), "Is this yours? Claim or correct it")}</div><ul>${proofs(
+  return `<div class="proofpanel"><div class="row"><b class="pxl">PROOF ${n === 0.5 ? "½" : String(n).replace(".5", "½")}/5</b>${meter(p)}<span class="push"></span>${ext(REPO + "/issues/new?labels=claim&title=" + encodeURIComponent("Claim or correct: " + p.title), "Is this yours? Claim or correct it")}</div><ul>${proofs(
     p,
   )
     .map(
@@ -1085,7 +1212,47 @@ function proofPanel(p) {
     )
     .join("")}</ul></div>`;
 }
+function listTalk(p) {
+  const m = model(p.model);
+  return `<section class="panel row bar" id="comments"><div class="grow"><h2>Talk about it</h2><p class="meta">Replies live on the creator's post. Compare notes with other builders in ${m ? e(handle(m)) : "the model community"}.</p></div>${p.post ? ext(p.post, "Reply on X", "btn") : ""}${m ? A(route(m) + "/discussions", "Open " + e(handle(m)), "btn primary") : ""}</section>`;
+}
 function linkedNotice(p) {
+  if (p.listed)
+    return (
+      '<div class="notice stack"><b>' +
+      (p.official
+        ? "Shared by the model provider"
+        : "Shared by the creator on X") +
+      "</b>" +
+      (p.quote
+        ? '<blockquote class="prose">“' +
+          e(p.quote) +
+          "” " +
+          ext(p.post, "Original post") +
+          "</blockquote>"
+        : "<span>" + ext(p.post, "Original post") + "</span>") +
+      '<span><span class="badge sample">Listed, not re-checked</span> Found in ' +
+      ext(
+        p.via.list + "/tree/" + p.via.commit,
+        p.via.list.split("/").slice(3).join("/"),
+      ) +
+      ", a public-domain (" +
+      e(p.via.license) +
+      ") list that names the model. Runbit links to the post and has not verified the model independently." +
+      (p.preRelease
+        ? " Made with early access before the public release."
+        : "") +
+      "</span>" +
+      (p.stats
+        ? "<span class=meta>" +
+          (p.stats.views ? short(p.stats.views) + " views · " : "") +
+          short(p.stats.likes || 0) +
+          " likes on X, as of " +
+          e(date(Date.parse(p.stats.at))) +
+          "</span>"
+        : "") +
+      "</div>"
+    );
   if (p.airtime && !p.social)
     return (
       '<div class="notice stack"><b>Creator notes</b><span>' +
@@ -2045,6 +2212,7 @@ try {
     "Community unavailable. Showing the catalog only. Reload to reconnect.";
 }
 render();
+void fetchLists();
 if (hosted && cloudError) toast(cloudError);
 if (hosted && user && sessionStorage.getItem("pendingSubmit") !== null) {
   const pending = sessionStorage.pendingSubmit;

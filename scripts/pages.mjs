@@ -108,6 +108,11 @@ if (process.env.GITHUB_ACTIONS === "true")
       ),
   );
 writeFileSync("_site/stats.json", JSON.stringify(stats));
+// Public-domain lists, loaded by the app after the first paint.
+writeFileSync(
+  "_site/lists.json",
+  readFileSync("db/imported.json", "utf8").replace(/\s*\n\s*/g, ""),
+);
 const urls = [SITE];
 for (const p of data.posts) {
   if (!/^[a-z0-9_-]+$/i.test(p.id)) throw Error("Invalid public path");

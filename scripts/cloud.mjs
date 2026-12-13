@@ -66,15 +66,17 @@ write(
   out + "_headers",
   [
     "/*",
-    "  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https://vreovipajzyfnojhnusb.supabase.co https://api.github.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    "  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src https://video.twimg.com; connect-src 'self' https://vreovipajzyfnojhnusb.supabase.co https://api.github.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     "  Referrer-Policy: no-referrer",
     "  X-Content-Type-Options: nosniff",
     "  Permissions-Policy: microphone=(), camera=(), geolocation=()",
     "",
   ].join("\n"),
 );
+copyFileSync("_site/lists.json", out + "lists.json");
 const assets = [
   "feed.xml",
+  "lists.json",
   ...readdirSync("_site/badges")
     .filter((f) => /^(project|founder-\d+)\.svg$/.test(f))
     .map((f) => "badges/" + f),
