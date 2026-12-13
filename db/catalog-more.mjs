@@ -990,4 +990,69 @@ export const more = [
     description:
       "A 3D ray-tracing engine in pure Python with zero libraries, written by the model to render and narrate a sunlit library. Source is public.",
   },
+  // Found through Dropday (dropday.ai), then checked at the creator's own
+  // repository. Dropday's text, images and model tags are not used.
+  {
+    id: "snbrickworld",
+    model: "sonnet55",
+    featured: true,
+    title: "Brick World",
+    creator: "StarKnightt",
+    repo: gh("StarKnightt/brick-world"),
+    commit: "7606c4f59ff9",
+    demo: "https://starknightt.github.io/brick-world/",
+    license: "MIT",
+    category: "3D Experiences",
+    created: "2026-12-07T18:16:20Z",
+    claimRx: "sonnet 5\\.5",
+    claim:
+      "Repository README: Claude Sonnet 5.5 built it in Claude Code from a short written brief",
+    image: R(
+      "StarKnightt/brick-world",
+      "7606c4f59ff92ff171ac850288306b37fcf3976f",
+      "media/03-lake-road.webp",
+    ),
+    description:
+      "A toy-brick town by a lake that assembles itself around you, in three.js on WebGPU. Every brick is made in code.",
+  },
+  {
+    id: "optesseract",
+    model: "opus55",
+    title: "Tesseracting",
+    creator: "erenciracioglu-dotcom",
+    repo: gh("erenciracioglu-dotcom/Tesseracting"),
+    commit: "0de78d5d13e2",
+    demo: "https://erenciracioglu-dotcom.github.io/Tesseracting/",
+    license: "MIT",
+    category: "Simulations",
+    created: "2026-09-26T23:44:44Z",
+    claimRx: "opus 5\\.5",
+    claim: "Repository README: made by the author with Claude Opus 5.5",
+    image: R(
+      "erenciracioglu-dotcom/Tesseracting",
+      "0de78d5d13e2f789e8df6cd68f3db0ca93a508fb",
+      "screenshot.png",
+    ),
+    description:
+      "Feel your way around four dimensions: a ball bounces inside a turning tesseract, seen from outside and through its own eyes.",
+  },
+  {
+    id: "opopentowork",
+    model: "opus55",
+    title: "Open to Work",
+    creator: "mattezell",
+    repo: gh("mattezell/open-to-work"),
+    commit: "c116010dde1c",
+    demo: "https://opentowork.immatt.com/",
+    license: null,
+    category: "Games",
+    created: "2026-09-24T20:46:43Z",
+    claimRx: "opus 5\\.5",
+    claim:
+      "Repository description: built by Claude Opus 5.5 in 14 hours, with the author directing and playtesting",
+    image: "https://opentowork.immatt.com/og.png",
+    imageFrom: "site",
+    description:
+      "A 16-bit co-op beat 'em up about the job hunt, with three stages playable end to end. The whole build process is in the repo.",
+  },
 ];

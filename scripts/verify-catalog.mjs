@@ -31,7 +31,8 @@ for (const c of catalog) {
     const needle = c.demo
       ? u.pathname.split("/").filter(Boolean).pop() || u.hostname
       : u.pathname.split("/")[2];
-    if (!html.includes(needle))
+    if (!page?.ok) problems.push("source page unreachable, try again later");
+    else if (!html.includes(needle))
       problems.push("no longer linked from the source page");
   }
   const slug = c.repo ? new URL(c.repo).pathname.slice(1) : c.id;

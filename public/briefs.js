@@ -140,6 +140,28 @@ export const briefs = {
     ],
     videos: [],
   },
+  sonnet55: {
+    summary:
+      "The faster, cheaper member of Anthropic's 5.5 family, aimed at well-scoped everyday work, bug fixes and polished documents, with a sharp eye for design.",
+    highlights: [
+      {
+        t: "Agentic coding",
+        d: "Anthropic reports 70.6% on Terminal-Bench 4.0, up from 10.3% for Sonnet 5.",
+        url: "https://www.anthropic.com/news/claude-sonnet-5-5",
+      },
+      {
+        t: "Vision and long tasks",
+        d: "The first Sonnet model to beat Pokémon Red from screenshots alone, according to Anthropic.",
+        url: "https://www.anthropic.com/news/claude-sonnet-5-5",
+      },
+      {
+        t: "Price",
+        d: "$2 input and $10 output per million tokens, the same as Sonnet 5.",
+        url: "https://www.anthropic.com/news/claude-sonnet-5-5",
+      },
+    ],
+    videos: [],
+  },
   fable: {
     summary:
       "Anthropic's top generally available model, released with the restricted Mythos 5.2. Anthropic reports it ahead of Opus 5.5 on almost every benchmark it ran, and more token-efficient than Fable 5.1 at default effort.",

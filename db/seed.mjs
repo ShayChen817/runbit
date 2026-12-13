@@ -16,6 +16,13 @@ export function seed(db) {
       "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-argon/",
     ],
     [
+      "sonnet55",
+      "Claude Sonnet 5.5",
+      "Anthropic",
+      "2026-09-28",
+      "https://www.anthropic.com/news/claude-sonnet-5-5",
+    ],
+    [
       "opus55",
       "Claude Opus 5.5",
       "Anthropic",
