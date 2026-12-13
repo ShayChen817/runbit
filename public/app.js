@@ -60,13 +60,16 @@ const person = (n) =>
 // Credit line. Linked GitHub work credits the real creator and is labeled as
 // not hosted here. Built-in fixtures are labeled as samples everywhere.
 const who = (p) =>
-  p.external
-    ? ext("https://github.com/" + p.creator, "@" + e(p.creator), "person") +
-      '<span class="badge ext" title="Public GitHub project, linked not hosted">GitHub link</span>'
-    : person(p.owner) +
-      (p.fixture
-        ? '<span class="badge sample" title="Illustrative built-in example, not community data">Sample</span>'
-        : "");
+  p.official
+    ? ext(p.creatorUrl, e(p.creator), "person") +
+      '<span class="badge oss" title="Published by the model provider itself">Official demo</span>'
+    : p.external
+      ? ext("https://github.com/" + p.creator, "@" + e(p.creator), "person") +
+        '<span class="badge ext" title="Public GitHub project, linked not hosted">GitHub link</span>'
+      : person(p.owner) +
+        (p.fixture
+          ? '<span class="badge sample" title="Illustrative built-in example, not community data">Sample</span>'
+          : "");
 const model = (id) => db.models.find((m) => m.id === id);
 const path = (p) =>
   p.state === "draft" ? "/drafts/" + p.id : "/" + p.kind + "s/" + p.id;
@@ -428,6 +431,16 @@ const SOURCE_LABEL = {
 const fieldSource = (p, k) =>
   SOURCE_LABEL[p.sources?.[k] || p.provenance] || "Creator supplied";
 function linkedNotice(p) {
+  if (p.official)
+    return (
+      '<div class="notice stack"><b>Official provider demo · not hosted by Runbit</b><span>' +
+      e(p.claim) +
+      ". " +
+      ext(p.sourcePage, "Source: launch announcement") +
+      '</span><span><span class="badge sample">No public source</span> Play it on the provider\'s site. There is no repository or license to reuse.</span><span class=meta>Checked ' +
+      e(p.checked) +
+      "</span></div>"
+    );
   const lic = p.license
     ? '<span class="badge oss">' +
       e(p.license) +

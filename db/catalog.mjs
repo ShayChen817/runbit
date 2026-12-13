@@ -7,6 +7,26 @@
 export const CHECKED = "2026-12-13";
 export const catalog = [
   {
+    // Official: shown by OpenAI itself on the GPT-6.3 Astra launch page.
+    id: "oaipocketarcade",
+    title: "Pocket Arcade",
+    official: true,
+    creator: "OpenAI",
+    creatorUrl: "https://openai.com/",
+    sourcePage: "https://openai.com/index/introducing-gpt-6-3-astra/",
+    repo: "",
+    commit: null,
+    demo: "https://pocket.openai.chatgpt.site/",
+    license: null,
+    category: "Games",
+    agent: "",
+    created: "2026-12-11T00:00:00Z",
+    claim:
+      "OpenAI's GPT-6.3 Astra launch page shows it as an example built with the model",
+    description:
+      "A blueprint-style handheld console in the browser with a carousel of ten small arcade games. Published by OpenAI as a launch example; no source code is public.",
+  },
+  {
     id: "ghstormrun",
     title: "Storm Run",
     creator: "StarKnightt",

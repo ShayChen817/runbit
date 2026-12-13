@@ -19,11 +19,20 @@ const gh = async (path) => {
 };
 let failed = 0;
 for (const c of catalog) {
-  const slug = new URL(c.repo).pathname.slice(1);
   const problems = [];
-  const repo = await gh(slug);
+  if (c.official) {
+    const page = await fetch(c.sourcePage, {
+      headers: { "User-Agent": "Mozilla/5.0 runbit-catalog-check" },
+      signal: AbortSignal.timeout(10000),
+    }).catch(() => null);
+    const html = page?.ok ? await page.text() : "";
+    if (!html.includes(new URL(c.demo).hostname))
+      problems.push("demo no longer linked from the source page");
+  }
+  const slug = c.repo ? new URL(c.repo).pathname.slice(1) : c.id;
+  const repo = c.repo ? await gh(slug) : true;
   if (!repo) problems.push("repository unavailable");
-  else {
+  else if (c.repo) {
     const spdx = repo.license?.spdx_id;
     const license = spdx && spdx !== "NOASSERTION" ? spdx : null;
     if (license !== c.license)
