@@ -19,6 +19,15 @@ try {
     "supabase/catalog.sql",
   ])
     await db.exec(read(f, "utf8"));
+  await db.exec(read("supabase/catalog.sql", "utf8").replace(/\r?\n/g, "\r\n"));
+  const counts = await db.query(
+    "select count(*)::int as total,count(*) filter(where id !~ '^[A-Za-z0-9_-]+$')::int as invalid from rb_live.posts",
+  );
+  assert.equal(counts.rows[0].invalid, 0);
+  assert.equal(
+    counts.rows[0].total,
+    JSON.parse(read("artifacts/cloud/stats.json", "utf8")).total,
+  );
   const uid = "00000000-0000-4000-8000-000000000001";
   await db.exec(
     "create table auth.identities(user_id uuid,provider text,provider_id text,identity_data jsonb);insert into auth.users values ('" +
@@ -91,6 +100,48 @@ try {
   await page.locator("#comments").waitFor();
   await act("submit");
   await act("github-login");
+  await act("close");
+  await page
+    .getByRole("button", { name: "Bookmark", exact: true })
+    .first()
+    .click();
+  await page
+    .getByRole("button", { name: "Remove bookmark", exact: true })
+    .waitFor();
+  await page.reload();
+  await page
+    .getByRole("button", { name: "Remove bookmark", exact: true })
+    .waitFor();
+  await act("submit");
+  await act("import");
+  await page.fill(
+    "dialog textarea",
+    JSON.stringify({
+      title: "Skill upload",
+      description: "A little project",
+      run: "npm start",
+      model: "Unlisted model",
+      prompt: "Animate the clouds",
+      repo: "https://github.com/example/sample",
+      category: "Games",
+      screenshots: ["https://example.com/image.jpg"],
+    }),
+  );
+  await submit();
+  assert.match(
+    await page.inputValue("dialog [name=description]"),
+    /npm start[\s\S]*image.jpg/,
+  );
+  assert.equal(
+    await page.inputValue("dialog [name=reportedModel]"),
+    "Unlisted model",
+  );
+  assert.equal(
+    await page.inputValue("dialog [name=prompt]"),
+    "Animate the clouds",
+  );
+  await act("close");
+  await act("submit");
   await act("create");
   await page.fill("dialog [name=title]", "My example");
   await page.fill("dialog [name=description]", "Examples");

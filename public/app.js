@@ -1228,12 +1228,12 @@ function submit(m) {
   if (!user) return login();
   modal(
     "Submit",
-    `<form data-form="ghfill" class="quick stack"><label for="ghurl"><b>Fastest: paste your GitHub link</b><span class="meta">Runbit reads the public repo name, description, demo link and license, and spots a model named in your README. You review everything before a private draft.</span></label><div class="row"><input id="ghurl" name="url" type="url" required placeholder="https://github.com/you/your-project" autocomplete="off">${send("Fill")}</div></form><div class="stack">${B("create", I("game") + "Share a creation", "btn primary", m)}${B("import", I("box") + "Import project report", "btn")}${B("discuss", I("chat") + "Start a discussion", "btn", m)}${A("/drafts", "View private drafts")}</div>`,
+    `<form data-form="ghfill" class="quick stack"><label for="ghurl"><b>Fastest: paste your GitHub link</b><span class="meta">Runbit reads the public repo name, description and demo link, and looks for a model named in your README. You review everything before a private draft.</span></label><div class="row"><input id="ghurl" name="url" type="url" required placeholder="https://github.com/you/your-project" autocomplete="off">${send("Fill")}</div></form><div class="stack">${B("create", I("game") + "Share a creation", "btn primary", m)}${B("import", I("box") + "Import project report", "btn")}${B("discuss", I("chat") + "Start a discussion", "btn", m)}${A("/drafts", "View private drafts")}</div>`,
   );
 }
 const command = "npx skills add ShayChen817/runbit --skill runbit-share";
 function skill() {
-  return `<section class="panel narrow stack"><h1>Runbit Share</h1><p>Turn the project in your editor into a public submission. Review every field before it leaves your computer.</p><h2>1. Install in your project</h2><pre>${command}</pre>${B("install", "Copy command", "btn primary")}<p>Choose Codex or Claude Code. Requires Node 24. For manual installation, ${ext(REPO + "/tree/main/skills/runbit-share", "open the skill directory")}.</p><h2>2. Ask your agent</h2><pre>Publish this project to Runbit.</pre><p>Review the title, demo, model, run instructions, public screenshots and selected prompts. No session logs are included in a public submission.</p><h2>3. Confirm and share</h2><p>Approve the exact draft to open a public GitHub issue with GitHub CLI. A moderator reviews the listing. Add the generated badge to your README.</p><div><img width="206" height="32" src="${SITE}badges/project.svg" alt="Runbit project badge"></div>${A("/founders", "Join the Founding 100 →", "on")}${fixtures ? "" : B("import", "Import local report", "btn") + (user ? B("revoke", "Revoke draft access", "btn") : "")}</section>`;
+  return `<section class="panel narrow stack"><h1>Runbit Share</h1><p>Turn the project in your editor into a public submission. Review every field before it leaves your computer.</p><h2>1. Install in your project</h2><pre>${command}</pre>${B("install", "Copy command", "btn primary")}<p>Choose Codex or Claude Code. Requires Node 24. For manual installation, ${ext(REPO + "/tree/main/skills/runbit-share", "open the skill directory")}.</p><h2>2. Ask your agent</h2><pre>Publish this project to Runbit.</pre><p>Review the title, demo, model, run instructions, public screenshots and selected prompts. No session logs are included in a public submission.</p><h2>3. Confirm and share</h2><p>Review submission.json with your agent. On the community site, choose Submit → Import project report and paste the reviewed JSON. Attach any screenshots, save a private draft and select Publish now when ready. Use Share to copy your README badge. GitHub Issues remain available for editorial review.</p><div><img width="206" height="32" src="${SITE}badges/project.svg" alt="Runbit project badge"></div>${A("/founders", "Join the Founding 100 →", "on")}${fixtures ? "" : B("import", "Import local report", "btn") + (user ? B("revoke", "Revoke draft access", "btn") : "")}</section>`;
 }
 function admin() {
   if (!user?.admin) return "<p>Admin access required.</p>";
@@ -1396,7 +1396,12 @@ function content() {
 function render() {
   document.body.classList.toggle("light", localStorage.theme === "light");
   shell();
-  main.innerHTML = content();
+  main.innerHTML =
+    (liveSite
+      ? '<div class="panel row bar"><b>Runbit Community</b><a class="btn primary" href="https://playrunbit.pages.dev/' +
+        e(location.hash.startsWith("#/") ? location.hash : "#/") +
+        '" rel="noopener noreferrer" data-external>Sign in &amp; publish →</a></div>'
+      : "") + content();
   draw(main);
   if (liveSite || (hosted && routeState.pathname.startsWith("/submissions/")))
     void hydrateBoard(main);
@@ -1748,7 +1753,15 @@ document.addEventListener("click", async (ev) => {
       return modal(
         "Import reviewed report",
         '<form data-form="import">' +
-          input("Paste public JSON only", "json", "", "area", "required") +
+          input(
+            hosted
+              ? "Paste reviewed submission.json or proposed.json"
+              : "Paste public JSON only",
+            "json",
+            "",
+            "area",
+            "required",
+          ) +
           send("Review details") +
           "</form>",
       );
@@ -1893,8 +1906,11 @@ document.addEventListener("submit", async (ev) => {
     }
     if (f === "import") {
       let o = JSON.parse(raw.json),
-        p = validate(o);
-      report = o;
+        p =
+          hosted && Array.isArray(o?.screenshots)
+            ? cloud.submission(o)
+            : validate(o);
+      report = hosted ? null : o;
       return edit({
         ...p,
         model: db.models.find((m) => m.name === o.model)?.id,

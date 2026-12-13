@@ -83,7 +83,7 @@ const ids = data.posts.map((p) => p.id).sort();
 if (!ids.every((id) => /^[a-zA-Z0-9_-]+$/.test(id)))
   throw Error("Invalid catalog ID");
 const sql =
-  "-- Generate with scripts/cloud.mjs. Only registered catalog entries accept community interactions.\ninsert into rb_live.posts(id,owner,state,created,data)\nselect id,null,'public',0,'{}' from regexp_split_to_table($ids$" +
+  "-- Generate with scripts/cloud.mjs. Only registered catalog entries accept community interactions.\ninsert into rb_live.posts(id,owner,state,created,data)\nselect rtrim(id,chr(13)),null,'public',0,'{}' from regexp_split_to_table($ids$" +
   ids.join("\n") +
   "$ids$, E'\\n') id\non conflict (id) do nothing;\n";
 write("supabase/catalog.sql", sql);

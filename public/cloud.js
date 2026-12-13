@@ -218,5 +218,59 @@ const cloud = (() => {
         });
     }
   }
-  return { init, signIn, call, feed, photo, hydrate };
+
+  function submission(d) {
+    const keys = [
+      "title",
+      "description",
+      "repo",
+      "demo",
+      "category",
+      "agent",
+      "model",
+      "prompt",
+      "run",
+    ];
+    if (
+      Object.keys(d).some(
+        (k) =>
+          k !== "screenshots" &&
+          (!keys.includes(k) || typeof d[k] !== "string"),
+      ) ||
+      !Array.isArray(d.screenshots) ||
+      d.screenshots.length > 5 ||
+      !d.title?.trim() ||
+      !d.description?.trim() ||
+      (!d.repo && !d.demo)
+    )
+      throw Error("Paste the reviewed submission.json from Runbit Share.");
+    const shots = d.screenshots.map((u) => link(u));
+    const description = [
+      d.description,
+      d.run && "How to run\n" + d.run,
+      shots.length ? "Screenshots\n" + shots.join("\n") : "",
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+    if (
+      sensitive([...keys.map((k) => d[k]), ...shots].join(" ")) ||
+      description.length > 4000 ||
+      d.title.length > 90 ||
+      (d.model || "").length > 100
+    )
+      throw Error("Remove private information or shorten your submission.");
+    return {
+      title: d.title,
+      description,
+      repo: link(d.repo, true),
+      demo: link(d.demo),
+      reportedModel: d.model,
+      agent: d.agent,
+      prompt: d.prompt,
+      category: kinds.includes(d.category)
+        ? d.category
+        : "Experimental Projects",
+    };
+  }
+  return { init, signIn, call, feed, photo, hydrate, submission };
 })();

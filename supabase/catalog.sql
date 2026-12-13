@@ -1,6 +1,6 @@
 -- Generate with scripts/cloud.mjs. Only registered catalog entries accept community interactions.
 insert into rb_live.posts(id,owner,state,created,data)
-select id,null,'public',0,'{}' from regexp_split_to_table($ids$a6amagiri
+select rtrim(id,chr(13)),null,'public',0,'{}' from regexp_split_to_table($ids$a6amagiri
 a6astrafloor
 a6fruitdojo
 a6mosswing
