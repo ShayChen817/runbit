@@ -79,7 +79,7 @@ try {
   const home = await p.locator("main").innerText();
   assert.doesNotMatch(home, /\bSample\b/);
   assert.equal(
-    await p.locator(".card img").count(),
+    await p.locator(".card .cover img").count(),
     await p.locator(".card").count(),
   );
   // One click from a card cover to the creator's playable demo.
@@ -113,6 +113,17 @@ try {
   await snap("release");
   await goto("/models/openai/astra");
   assert.equal(await p.locator(".relstrip .hlc").count(), 3);
+  // Official OpenAI links pin English so a saved locale cookie cannot
+  // send visitors to a translated page.
+  const openaiLinks = await p.$$eval('a[href*="openai.com/"]', (a) =>
+    a.map((x) => x.href),
+  );
+  assert.ok(openaiLinks.length > 0);
+  assert.ok(
+    openaiLinks.every((h) => h.startsWith("https://openai.com/en-US/")),
+  );
+  // Releases show their provider's official mark, newest release first.
+  assert.ok((await p.locator(".rail a.comm img.provider.logo").count()) >= 8);
   await goto("/models/anthropic/fable/nope");
   assert.match(await p.locator("main").innerText(), /Page unavailable/);
   await p.context().grantPermissions(["clipboard-write", "clipboard-read"]);

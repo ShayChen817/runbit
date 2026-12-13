@@ -3,6 +3,7 @@ import { scene } from "./art.js";
 import { play } from "./play.js";
 import { validate } from "./contract.mjs";
 import { briefs } from "./briefs.js";
+import { LOGOS } from "./logos.js";
 const fixtures = globalThis.RUNBIT_PREVIEW;
 let routeState = fixtures
   ? new URL(location.hash.slice(1) || "/", "https://offline.invalid")
@@ -38,8 +39,15 @@ const kinds = [
 const B = (a, t, cls = "", id = "", title = "") =>
   `<button type="button" class="${cls}" data-a="${a}" data-id="${e(id)}" ${title ? 'aria-label="' + e(title) + '" title="' + e(title) + '"' : ""}>${t}</button>`;
 const A = (href, t, cls = "") => `<a class="${cls}" href="${e(href)}">${t}</a>`;
+// openai.com follows a saved locale cookie unless the path pins a locale,
+// so official links always pin English.
+const english = (url) =>
+  String(url).replace(
+    /^https:\/\/openai\.com\/(?:[a-z]{2}(?:-[A-Za-z]{2,4})*\/)?/,
+    "https://openai.com/en-US/",
+  );
 const ext = (url, t, cls = "") =>
-  `<a class="${cls}" href="${e(url)}" target="_blank" rel="noopener noreferrer">${t} ↗</a>`;
+  `<a class="${cls}" href="${e(english(url))}" target="_blank" rel="noopener noreferrer">${t} ↗</a>`;
 const input = (label, name, value = "", type = "text", extra = "") =>
   `<label>${label}${type === "area" ? `<textarea name="${name}" ${extra}>${e(value)}</textarea>` : `<input name="${name}" type="${type}" value="${e(value)}" ${extra}>`}</label>`;
 const select = (name, values, value, label) =>
@@ -78,12 +86,17 @@ const route = (m) =>
   "/models/" + m.provider.toLowerCase().replace(/[^a-z0-9]/g, "") + "/" + m.id;
 const modelname = (p) =>
   model(p.model)?.name || p.reportedModel || "Model not stated";
+// The provider's official mark, so every release is recognisable at a glance.
 const provider = (m) =>
-  '<span class="provider ' +
-  ({ OpenAI: "lime", Google: "blue", Anthropic: "orange" }[m?.provider] || "") +
-  '">' +
-  ({ OpenAI: "◉", Google: "✦", Anthropic: "✳" }[m?.provider] || "◆") +
-  "</span>";
+  LOGOS[m?.provider]
+    ? '<img class="provider logo" src="' +
+      LOGOS[m.provider] +
+      '" alt="" title="' +
+      e(m.provider) +
+      '" width="20" height="20">'
+    : '<span class="provider">◆</span>';
+const isNew = (m) => Date.now() - Date.parse(m.day) < 21 * 864e5;
+const byRelease = (a, b) => b.day.localeCompare(a.day);
 const chip = (p) =>
   model(p.model)
     ? A(
@@ -102,7 +115,7 @@ const PLAY_KINDS = [
 ];
 const verb = (p) => (PLAY_KINDS.includes(p.category) ? "Play" : "Open");
 const playLink = (p, long = false, cls = "btn primary") =>
-  `<a class="${cls}" href="${e(p.demo)}" target="_blank" rel="noopener noreferrer">${I("play")}${long ? verb(p) + " now" : verb(p)}<span class="sr"> ${e(p.title)} on the creator's site, new tab</span> ↗</a>`;
+  `<a class="${cls}" href="${e(english(p.demo))}" target="_blank" rel="noopener noreferrer">${I("play")}${long ? verb(p) + " now" : verb(p)}<span class="sr"> ${e(p.title)} on the creator's site, new tab</span> ↗</a>`;
 const launch = (p, long = false) =>
   p.art
     ? B(
@@ -142,7 +155,7 @@ const comments = (p) => A(path(p) + "#comments", I("chat") + count(p), "muted");
 const card = (p) => `<article class="card">
 ${
   p.demo && !p.art
-    ? `<a class="cover playable" href="${e(p.demo)}" target="_blank" rel="noopener noreferrer">${cover(p)}<span class="tag">${e(p.category)}</span><span class="go">${I("play")}${verb(p)} now ↗</span><span class="sr">${e(p.title)} on the creator's site, new tab</span></a>`
+    ? `<a class="cover playable" href="${e(english(p.demo))}" target="_blank" rel="noopener noreferrer">${cover(p)}<span class="tag">${e(p.category)}</span><span class="go">${I("play")}${verb(p)} now ↗</span><span class="sr">${e(p.title)} on the creator's site, new tab</span></a>`
     : A(
         path(p),
         cover(p) + '<span class="tag">' + e(p.category) + "</span>",
@@ -185,6 +198,7 @@ async function api(action, payload) {
 }
 async function load() {
   db = fixtures || (await api("feed"));
+  db.models.sort(byRelease);
   user = db.user;
 }
 function modal(title, body) {
@@ -230,12 +244,21 @@ function shell() {
     `<div class="top">${A("/", '<img src="/icon.svg" alt="">' + pixel(brand), "brand")}
 <form data-form="search" class="search">${I("search")}<input type="search" aria-label="Search Runbit" placeholder="Search creations, models, creators…" value="${e(q)}"><kbd>/</kbd></form>
 <div class="actions">${B("theme", I(document.body.classList.contains("light") ? "moon" : "sun"), "", "", "Toggle theme")}${B("submit", I("plus") + "Submit", "btn primary")}${user ? B("account", avatar(user.name), "account", "", "Your account") : B("login", I("user") + "<span>Sign in</span>", "signin", "", "Sign in")}</div></div>
-<nav class="rail">${nav}<hr><small>Communities</small>${db.models
-      .slice(0, 6)
+<nav class="rail">${nav}<hr><small title="Newest release first">Communities</small>${db.models
+      .slice(0, 8)
       .map((m) =>
         A(
           route(m),
-          provider(m) + "<span>" + e(m.name) + "</span>",
+          provider(m) +
+            "<span>" +
+            e(m.name) +
+            "</span>" +
+            (isNew(m)
+              ? '<em class="newtag">New</em>'
+              : "<b>" +
+                db.posts.filter((p) => p.model === m.id && p.state === "public")
+                  .length +
+                "</b>"),
           "comm" + (routeState.pathname.startsWith(route(m)) ? " active" : ""),
         ),
       )
@@ -256,13 +279,38 @@ const made = (m) =>
   );
 const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
 // Model drops as a showcase: each release with real covers of what was built.
+let dropSort = "new",
+  dropProv = "";
 function dropGrid() {
-  return `<div class="dropgrid">${db.models
+  const n = (m) => made(m).length,
+    play = (m) => made(m).filter((p) => p.demo).length,
+    list = db.models
+      .filter((m) => !dropProv || m.provider === dropProv)
+      .sort(
+        dropSort === "most"
+          ? (a, b) => n(b) - n(a) || byRelease(a, b)
+          : dropSort === "play"
+            ? (a, b) => play(b) - play(a) || byRelease(a, b)
+            : byRelease,
+      );
+  const provs = [...new Set(db.models.map((m) => m.provider))];
+  return `<div class="row bar dropbar"><div class="tabs" role="group" aria-label="Sort releases">${[
+    ["new", "bolt", "Newest"],
+    ["most", "star", "Most creations"],
+    ["play", "play", "Most playable"],
+  ]
+    .map(([k, ic, t]) =>
+      B("dropsort", I(ic) + t, dropSort === k ? "on" : "", k),
+    )
+    .join(
+      "",
+    )}</div><div class="chips push" role="group" aria-label="Provider">${["", ...provs].map((p) => B("dropprov", p ? provider(db.models.find((m) => m.provider === p)) + e(p) : "All", "btn chip" + (dropProv === p ? " on" : ""), p)).join("")}</div></div>
+<div class="dropgrid">${list
     .map((m) => {
       const items = made(m),
         shots = items.filter((p) => p.image || p.images?.length).slice(0, 4),
         playable = items.filter((p) => p.demo).length;
-      return `<a class="dropcard" href="${route(m)}"><div class="thumbs n${shots.length}">${shots.map((p) => cover(p)).join("") || '<span class="empty">No creations yet. Be the first.</span>'}</div><div class="inside"><div class="row">${provider(m)}<div class="grow"><b>${e(m.name)}</b><div class="meta">${e(m.provider)} · ${date(m.day)}</div></div></div><div class="row stats"><span><b>${items.length}</b> ${items.length === 1 ? "creation" : "creations"}</span><span><b>${playable}</b> playable</span></div></div></a>`;
+      return `<a class="dropcard" href="${route(m)}"><div class="thumbs n${shots.length}">${shots.map((p) => cover(p)).join("") || '<span class="empty">No creations yet. Be the first.</span>'}</div><div class="inside"><div class="row">${provider(m)}<div class="grow"><b>${e(m.name)}</b>${isNew(m) ? ' <em class="newtag">New</em>' : ""}<div class="meta">${e(m.provider)} · ${date(m.day)}</div></div></div><div class="row stats"><span><b>${items.length}</b> ${items.length === 1 ? "creation" : "creations"}</span><span><b>${playable}</b> playable</span></div></div></a>`;
     })
     .join("")}</div>`;
 }
@@ -334,14 +382,14 @@ ${siblings.length ? `<section class="panel stack"><h2>Other ${e(m.provider)} rel
 }
 // The provider's own launch claims, summarized and linked. Never Runbit data.
 const videoCard = (v) =>
-  `<a class="vid" href="${e(v.url)}" target="_blank" rel="noopener noreferrer">${v.thumb ? `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${e(v.thumb)}">` : `<span class="vidph">${I("play")}</span>`}<span class="vt"><b>${e(v.title)}</b><small>${e(v.channel)}${v.page ? "" : " · YouTube"} ↗</small></span></a>`;
+  `<a class="vid" href="${e(english(v.url))}" target="_blank" rel="noopener noreferrer">${v.thumb ? `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${e(v.thumb)}">` : `<span class="vidph">${I("play")}</span>`}<span class="vt"><b>${e(v.title)}</b><small>${e(v.channel)}${v.page ? "" : " · YouTube"} ↗</small></span></a>`;
 function releaseStrip(m, b) {
   return `<section class="panel stack relstrip"><div class="row bar"><h2>${I("bolt")}What ${e(m.provider)} says ${e(m.name)} can do</h2>${A(route(m) + "/release", "Release notes" + (b.videos.length ? " and " + plural(b.videos.length, "video") : ""), "btn tiny")}</div>
 <div class="hl">${b.highlights
     .slice(0, 3)
     .map(
       (h) =>
-        `<a class="hlc" href="${e(h.url)}" target="_blank" rel="noopener noreferrer"><b>${e(h.t)}</b><span>${e(h.d)}</span></a>`,
+        `<a class="hlc" href="${e(english(h.url))}" target="_blank" rel="noopener noreferrer"><b>${e(h.t)}</b><span>${e(h.d)}</span></a>`,
     )
     .join(
       "",
@@ -511,17 +559,18 @@ function detail(p) {
   let draft = p.state === "draft",
     mine = user?.name === p.owner;
   return `<div class="narrow stack">${draft ? '<div class="panel row"><b>Private draft preview</b>' + B("publish", "Publish now", "btn primary", p.id) + "</div>" : ""}
-<section class="panel stack"><div class="meta">${who(p)} · ${chip(p)} · ${date(p.created)}</div>${p.external ? linkedNotice(p) : ""}${p.fixture ? '<p class="notice">Sample project built into this demo. The creator name, model attribution and prompt are illustrative, not real community data.</p>' : ""}
-<h1>${e(p.title)}</h1>${p.art || p.external || p.images?.length ? '<div class="showcase">' + cover(p, true) + "</div>" : ""}${p.image ? '<small class="meta">Image: ' + (p.imageFrom === "list" ? "from the public-domain list that features it" : p.imageFrom === "video" ? "a frame from " + e(p.creator) + "'s launch video" : p.official || p.imageFrom === "site" ? "from " + e(p.creator) + "'s demo site" : "from " + e(p.creator) + "'s repository") + " · shown as a link preview, not stored by Runbit</small>" : ""}
+<section class="panel stack"><h1>${e(p.title)}</h1><div class="meta">${who(p)} · ${chip(p)} · ${date(p.created)}</div>${p.fixture ? '<p class="notice">Sample project built into this demo. The creator name, model attribution and prompt are illustrative, not real community data.</p>' : ""}
+${p.art || p.external || p.images?.length ? '<div class="showcase">' + cover(p, true) + "</div>" : ""}
 ${(p.images || [])
   .slice(1)
   .map((k) => '<img alt="Additional screenshot" src="/media/' + k + '">')
   .join("")}
-<div class="prose">${markdown(p.description)}</div>
 <div class="actions wrap">${launch(p, true)}${p.repo ? ext(p.repo, "GitHub", "btn") : ""}${p.prompt ? B("copy", I("copy") + "Copy prompt", "btn", p.id) : ""}
 ${draft ? "" : vote(p) + save(p) + B("share", "Share", "btn", p.id) + B("flag", "Report", "", p.id)}
 ${mine ? B("edit", "Edit", "btn", p.id) + B("delete", "Delete", "", p.id) : ""}${user?.admin && !draft && p.kind === "project" ? B("feature", p.featured ? "Unfeature" : "Feature", "", p.id) : ""}</div>
-${p.demo ? "<small>External demo · Third-party site · opens in a new tab without Runbit cookies</small>" : ""}
+${p.demo || p.image ? '<p class="meta note">' + (p.demo ? "The demo is a third-party site and opens in a new tab without Runbit cookies. " : "") + (p.image ? "Image " + (p.imageFrom === "list" ? "from the public-domain list that features it" : p.imageFrom === "video" ? "is a frame from " + e(p.creator) + "'s launch video" : p.official || p.imageFrom === "site" ? "from " + e(p.creator) + "'s demo site" : "from " + e(p.creator) + "'s repository") + ", shown as a link preview and not stored by Runbit." : "") + "</p>" : ""}
+<div class="prose">${markdown(p.description)}</div>
+${p.external ? linkedNotice(p) : ""}
 ${p.kind === "project" ? buildDetails(p) : ""}</section>
 ${p.prompt ? promptCard(p) : ""}${draft ? "" : thread(p)}
 ${
@@ -1038,6 +1087,11 @@ document.addEventListener("click", async (ev) => {
       return render();
     }
     if (act === "filter") return filterPane();
+    if (act === "dropsort" || act === "dropprov") {
+      if (act === "dropsort") dropSort = id;
+      else dropProv = id;
+      return render();
+    }
     if (act === "playonly") {
       filters = { ...filters, playable: filters.playable ? "" : "on" };
       page = 1;
