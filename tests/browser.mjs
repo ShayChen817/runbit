@@ -73,13 +73,17 @@ try {
   await act("filter");
   await p.selectOption("dialog select[name=model]", "astra");
   await submit();
-  assert.equal(await p.locator(".card").count(), 10);
+  assert.equal(await p.locator(".card").count(), 12);
+  assert.equal(
+    await p.locator('.card a[href="/models/openai/astra"]').count(),
+    12,
+  );
   await act("clear");
-  // No built-in samples: every card is a real linked project with a real image.
+  // No built-in samples: each linked project has either a creator preview or an accessible pixel cartridge.
   const home = await p.locator("main").innerText();
   assert.doesNotMatch(home, /\bSample\b/);
   assert.equal(
-    await p.locator(".card .cover img").count(),
+    await p.locator(".card .cover img, .card .cover canvas[data-art]").count(),
     await p.locator(".card").count(),
   );
   // One click from a card cover to the creator's playable demo.

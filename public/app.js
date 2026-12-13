@@ -4,7 +4,234 @@ import { play } from "./play.js";
 import { validate } from "./contract.mjs";
 import { briefs } from "./briefs.js";
 import { LOGOS } from "./logos.js";
+import { founders, founderFor } from "./founders.js";
+import {
+  SITE,
+  board,
+  issueLink,
+  permalink,
+  badgeCode,
+  forum,
+  hydrateBoard,
+  reviewIssue,
+} from "./community.js";
 const fixtures = globalThis.RUNBIT_PREVIEW;
+const liveSite = !!globalThis.RUNBIT_PUBLIC;
+const authorKey = (p) =>
+  p.social
+    ? "x-" + p.handle
+    : p.official
+      ? "official-" + p.creator.replace(/[^\w-]/g, "")
+      : p.repo?.split("/")[3] || p.creator;
+const memberBadge = (n) =>
+  '<span class="memberbadge">★ FOUNDING CREATOR #' +
+  String(n).padStart(3, "0") +
+  "</span>";
+function authorCredit(p) {
+  const handle = authorKey(p),
+    founder = founderFor(handle);
+  return (
+    A(
+      "/creators/" + encodeURIComponent(handle),
+      "@" + e(p.handle || p.creator),
+      "person",
+    ) +
+    (founder ? memberBadge(founder.number) : "") +
+    '<span class="badge ext">' +
+    (p.social ? "Creator post" : p.collection ? "HTML study" : "GitHub link") +
+    "</span>"
+  );
+}
+function creatorsPage(id, projects) {
+  const items = projects.filter(
+      (p) => p.external && authorKey(p).toLowerCase() === id.toLowerCase(),
+    ),
+    p = items[0],
+    member = founderFor(id);
+  if (!p && !member) return "<h1>Creator not found</h1>";
+  const url = p?.creatorUrl || "https://github.com/" + id;
+  return (
+    '<div class="stack"><section class="panel stack"><div class="row">' +
+    avatar(id) +
+    "<h1>@" +
+    e(p?.handle || p?.creator || id) +
+    "</h1>" +
+    (member ? memberBadge(member.number) : "") +
+    "</div><p>" +
+    items.length +
+    " linked creations · " +
+    items.filter(playable).length +
+    " with a demo · " +
+    ext(url, "Original profile") +
+    "</p>" +
+    (member
+      ? B("badge", "Copy founder badge", "btn", id)
+      : '<p class="meta">A directory of public work. Listing does not imply membership.</p>' +
+        A("/founders", "Join the Founding 100", "on")) +
+    "</section>" +
+    feed(items, "Creations") +
+    "</div>"
+  );
+}
+function founding() {
+  const last = founders.length,
+    open = last < 100;
+  return `<div class="stack founders"><section class="joinhero"><div><small class="pxl">RUNBIT / CREATOR PROGRAM</small><h1>Founding 100</h1><p>Give people something to play, open or remix. Help shape the community that collects it.</p><div class="actions wrap">${open ? ext(issueLink("[Founding 100] Creator application", "My project URL:\nMy role and proof of authorship:\nWhat I built and the model I used:\nRunbit project link (if listed):\nI would like to join the Founding 100 and display my public GitHub handle."), "Apply with GitHub", "btn primary") : memberBadge(100)}${A("/skill", "Publish with the skill", "btn")}</div></div><div class="ticket"><div class="pxl">★ RUNBIT ★</div><strong>${open ? "#" + String(last + 1).padStart(3, "0") : "100/100"}</strong><b>${open ? "NEXT AVAILABLE" : "ROSTER FULL"}</b><div class="slots" aria-hidden="true">${Array.from({ length: 100 }, (_, i) => '<i class="' + (i < last ? "filled" : "") + '"></i>').join("")}</div><span>${last} of 100 numbers issued</span></div></section>
+<div class="perks">${[
+    [
+      "Permanent number",
+      "A pixel badge numbered #001–#100 on your projects, profile and README.",
+    ],
+    [
+      "Your own arcade",
+      "One shareable profile for your work across models and tools.",
+    ],
+    ["Early access", "Try new community features before wider release."],
+    [
+      "Homepage spotlights",
+      "Selected builds get a featured slot on the home page.",
+    ],
+    [
+      "Launch support",
+      "Selected projects are eligible for reposts when Runbit’s official X account launches.",
+    ],
+    [
+      "A voice in the roadmap",
+      "Propose features and join design discussions with other creators.",
+    ],
+  ]
+    .map(
+      ([t, d], i) =>
+        '<section class="panel"><small class="pxl">0' +
+        (i + 1) +
+        "</small><h2>" +
+        t +
+        "</h2><p>" +
+        d +
+        "</p></section>",
+    )
+    .join("")}</div>
+<section class="panel stack"><h2>How to join</h2><p>Apply from the GitHub account that owns your public project. Include a working demo or reproducible source and describe your role. Applications are public. Moderators check authorship before assigning one permanent number per creator, in approval order. Numbers are never reused.</p>${A("/discussions", "Discuss the roadmap →", "on")}</section><h2>Founding creators</h2>${
+    founders
+      .filter((f) => f.handle)
+      .map((f) =>
+        A(
+          "/creators/" + f.handle,
+          memberBadge(f.number) + " @" + e(f.handle),
+          "panel",
+        ),
+      )
+      .join("") || '<p class="meta">The first number is still available.</p>'
+  }</div>`;
+}
+function labs(projects, id) {
+  const all = projects.filter((p) => p.collection);
+  const entries = new Map(all.map((p) => [p.collection, p]));
+  const active = entries.get(id);
+  if (active)
+    return (
+      '<div class="stack">' +
+      A("/labs", "← All collections", "on") +
+      "<h1>" +
+      e(modelname(active)) +
+      "</h1><p>By " +
+      authorCredit(active) +
+      " · " +
+      ext(active.sourcePage, "Original gallery index") +
+      "</p>" +
+      feed(
+        all.filter((p) => p.collection === id),
+        "HTML studies",
+      ) +
+      "</div>"
+    );
+  return (
+    '<section class="stack"><h1>Model lab</h1><p>' +
+    all.length +
+    " standalone HTML studies across " +
+    entries.size +
+    " collections by MiaAI-Lab. Explore the prompt, inspect the source or compare interpretations of the same subject. Each tile opens a separate work.</p>" +
+    A("/compare", "Try a blind comparison →", "btn primary") +
+    '<div class="gallery">' +
+    [...entries]
+      .map(([key, p]) => {
+        const works = all.filter((x) => x.collection === key);
+        return A(
+          "/labs/" + key,
+          '<div class="thumbs n4">' +
+            [0, 7, 17, 28].map((i) => cover(works[i] || p)).join("") +
+            '</div><div class="inside"><h2>' +
+            e(modelname(p)) +
+            '</h2><span class="meta">' +
+            works.length +
+            " studies · " +
+            date(p.created) +
+            "</span></div>",
+          "card labcard",
+        );
+      })
+      .join("") +
+    "</div></section>"
+  );
+}
+function compare(projects, id, other) {
+  const by = new Map();
+  for (const p of projects)
+    if (p.topic && p.image) {
+      if (!by.has(p.topic)) by.set(p.topic, []);
+      by.get(p.topic).push(p);
+    }
+  const pool = [...by.values()].filter((g) => g.length > 1);
+  if (!pool.length) return "<p>No matching studies.</p>";
+  const chosen = projects.find((p) => p.id === id && p.topic),
+    pair = by.get(chosen?.topic);
+  const a = chosen && pair.length > 1 ? chosen : pool[0][0],
+    b =
+      by.get(a.topic).find((p) => p.id === other && p.id !== a.id) ||
+      by.get(a.topic).find((p) => p.id !== a.id);
+  return `<section class="stack"><div class="row bar"><h1>Blind pick</h1>${B("shuffle", "Next pair", "btn")}${B("pairlink", "Copy challenge", "btn")}</div><p>Which take on <b>${e(a.title)}</b> would you try first? Pick a preview to reveal the models. The subject matches. Prompts can differ. Your choice stays on this device.</p><div class="duel" data-left="${a.id}" data-right="${b.id}">${[a, b].map((p, i) => '<article class="card"><button class="duelshot" data-a="pick" data-id="' + p.id + '">' + cover(p) + "<b>Pick " + (i ? "B" : "A") + '</b></button><div class="inside stack" hidden><h2>' + e(modelname(p)) + '</h2><div class="actions wrap">' + launch(p, true) + A(path(p), "Build details", "btn") + ext(p.promptsUrl, "Prompt") + "</div></div></article>").join("")}</div><p class="meta">Images and projects by MiaAI-Lab · ${pool.length} shared subjects</p></section>`;
+}
+function publicSubmit(modelId) {
+  modal(
+    "Share a creation",
+    '<form data-form="propose">' +
+      input("Title", "title", "", "text", 'required maxlength="90"') +
+      input(
+        "What did you build?",
+        "description",
+        "",
+        "area",
+        'required maxlength="1000"',
+      ) +
+      input("Public GitHub repository", "repo", "", "url") +
+      input("Live demo", "demo", "", "url") +
+      input("Model and version", "model", model(modelId)?.name) +
+      input("Agent", "agent") +
+      input("Run instructions", "run") +
+      input("Optional public prompt", "prompt", "", "area") +
+      send("Review submission") +
+      A("/skill", "Use the agent skill instead", "on") +
+      "</form>",
+  );
+}
+function daily(projects) {
+  const studies = projects.filter((p) => p.collection),
+    works = projects.filter((p) => !p.collection && p.external);
+  const day = Math.floor(Date.now() / 86400000),
+    pick = studies[(day * 37) % studies.length];
+  return (
+    '<section class="growth"><div><strong>' +
+    works.length +
+    " linked projects</strong> · " +
+    A("/labs", studies.length + " HTML studies", "on") +
+    (pick ? " · " + A(path(pick), "Daily pick: " + e(pick.title)) : "") +
+    '</div><div class="actions wrap">' +
+    A("/compare", I("game") + "Blind pick", "btn") +
+    A("/founders", I("star") + "Founding 100", "btn founderlink") +
+    "</div></section>"
+  );
+}
+
 let routeState = fixtures
   ? new URL(location.hash.slice(1) || "/", "https://offline.invalid")
   : location;
@@ -73,8 +300,7 @@ const who = (p) =>
     ? ext(p.creatorUrl, e(p.creator), "person") +
       '<span class="badge oss" title="Published by the model provider itself">Official demo</span>'
     : p.external
-      ? ext("https://github.com/" + p.creator, "@" + e(p.creator), "person") +
-        '<span class="badge ext" title="Public GitHub project, linked not hosted">GitHub link</span>'
+      ? authorCredit(p)
       : person(p.owner) +
         (p.fixture
           ? '<span class="badge sample" title="Illustrative built-in example, not community data">Sample</span>'
@@ -132,7 +358,9 @@ const cover = (p, wide = false) =>
   p.images?.length
     ? '<img alt="" src="/media/' + p.images[0] + '">'
     : p.image
-      ? '<img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="' +
+      ? '<img alt="" loading="lazy" decoding="async" data-fallback="' +
+        e("cart:" + p.category + ":" + p.id) +
+        '" referrerpolicy="no-referrer" src="' +
         e(p.image) +
         '">'
       : '<canvas aria-hidden="true" data-art="' +
@@ -150,8 +378,15 @@ const save = (p) =>
     db.saved.includes(p.id) ? "Remove bookmark" : "Bookmark",
   );
 const vote = (p) =>
-  `<span class="votes">${B("up", I("up"), p.mine === 1 ? "on" : "", p.id, "Upvote")}${p.score}${B("down", I("down"), p.mine === -1 ? "on" : "", p.id, "Downvote")}</span>`;
-const comments = (p) => A(path(p) + "#comments", I("chat") + count(p), "muted");
+  liveSite
+    ? ""
+    : `<span class="votes">${B("up", I("up"), p.mine === 1 ? "on" : "", p.id, "Upvote")}${p.score}${B("down", I("down"), p.mine === -1 ? "on" : "", p.id, "Downvote")}</span>`;
+const comments = (p) =>
+  A(
+    path(p) + "#comments",
+    I("chat") + (liveSite ? "Discuss" : count(p)),
+    "muted",
+  );
 // Proof check: five things anyone can confirm by following the links.
 // Runbit shows each one instead of a single opaque "verified" label.
 const proofs = (p) =>
@@ -163,11 +398,11 @@ const proofs = (p) =>
             : p.via
               ? "A public list names the model"
               : "Creator names the model",
-          p.via ? 0.5 : 1,
+          p.via ? 0.5 : p.official || p.model || p.reportedModel ? 1 : 0,
         ],
         ["Source code is public", p.repo ? 1 : 0],
         ["Open-source license", p.license ? 1 : 0],
-        ["Playable demo online", p.demo ? 1 : 0],
+        ["Direct demo link", p.demo ? 1 : 0],
         ["Checked at a pinned commit", p.commit ? 1 : 0],
       ]
     : [];
@@ -220,13 +455,34 @@ ${
 }
 <div class="inside"><div class="row"><h3>${A(path(p), e(p.title))}</h3>${launch(p)}</div>
 <div class="meta">${who(p)}<span>·</span>${chip(p)}</div>
-<div class="meta stats">${vote(p)}${comments(p)}${meter(p)}<span class="push"></span>${p.prompt ? A(path(p) + "#prompt-" + p.id, I("code") + "<span class=sr>View prompt</span>", "prompticon") : ""}${p.repo ? ext(p.repo, "GitHub") : ""}${save(p)}</div></div></article>`;
+<div class="meta stats">${vote(p)}${comments(p)}${meter(p)}<span class="push"></span>${p.prompt || p.promptsUrl ? A(path(p) + "#prompt-" + p.id, I("code") + "<span class=sr>View prompt</span>", "prompticon") : ""}${p.repo ? ext(p.repo, "GitHub") : ""}${save(p)}</div></div></article>`;
 function compact(p) {
   if (p.state === "draft")
     return `<article class="compact"><div class="grow"><h3>${A(path(p), e(p.title))}</h3><div class="meta">Private · ${e(p.kind)} · ${date(p.created)}</div></div>${B("edit", "Edit", "btn", p.id)}${B("delete", "Delete", "", p.id)}</article>`;
   return `<article class="compact">${vote(p)}${p.kind === "project" ? A(path(p), cover(p) + "<span class=sr>" + e(p.title) + "</span>", "thumb") : ""}<div class="grow"><h3>${A(path(p), e(p.title))}</h3>
 <div class="meta">${who(p)} ${p.model ? chip(p) : ""} ${date(p.created)} ${comments(p)}</div></div>${launch(p)}${save(p)}</article>`;
 }
+document.addEventListener(
+  "error",
+  ({ target }) => {
+    if (!target?.dataset?.fallback) return;
+    const key = target.dataset.fallback;
+    delete target.dataset.fallback;
+    if (target.closest(".duelshot")) {
+      target.alt = "Preview unavailable. Try the next pair.";
+      target.closest("button").disabled = true;
+      return;
+    }
+    const canvas = scene(
+      document.createElement("canvas"),
+      key,
+      !!target.closest(".hero"),
+    );
+    target.src = canvas.toDataURL();
+    target.title = "Runbit placeholder · creator preview unavailable";
+  },
+  true,
+);
 function draw(root = document) {
   root
     .querySelectorAll("canvas[data-art]")
@@ -255,6 +511,16 @@ async function api(action, payload) {
 async function load() {
   db = fixtures || (await api("feed"));
   db.models.sort(byRelease);
+  if (liveSite) {
+    try {
+      const stored = JSON.parse(localStorage.runbitBookmarks || "[]");
+      db.saved = Array.isArray(stored)
+        ? stored.filter((x) => db.posts.some((p) => p.id === x))
+        : [];
+    } catch {
+      db.saved = [];
+    }
+  }
   user = db.user;
 }
 function modal(title, body) {
@@ -295,11 +561,14 @@ function shell() {
     linkNav("/explore", "game", "Explore") +
     linkNav("/models", "box", "Model Drops") +
     linkNav("/discussions", "chat", "Discussions") +
-    linkNav("/prompts", "code", "Prompts");
+    linkNav("/prompts", "code", "Prompts") +
+    linkNav("/labs", "chip", "Model lab") +
+    linkNav("/compare", "game", "Blind pick") +
+    linkNav("/founders", "star", "Founding 100");
   $("header").innerHTML =
     `<div class="top">${A("/", '<img src="/icon.svg" alt="">' + pixel(brand), "brand")}
 <form data-form="search" class="search">${I("search")}<input type="search" aria-label="Search Runbit" placeholder="Search creations, models, creators…" value="${e(q)}"><kbd>/</kbd></form>
-<div class="actions">${B("theme", I(document.body.classList.contains("light") ? "moon" : "sun"), "", "", "Toggle theme")}${B("submit", I("plus") + "Submit", "btn primary")}${user ? B("account", avatar(user.name), "account", "", "Your account") : B("login", I("user") + "<span>Sign in</span>", "signin", "", "Sign in")}</div></div>
+<div class="actions">${B("theme", I(document.body.classList.contains("light") ? "moon" : "sun"), "", "", "Toggle theme")}${B("submit", I("plus") + "Submit", "btn primary")}${user ? B("account", avatar(user.name), "account", "", "Your account") : liveSite ? A("/skill", I("chip") + "Skill", "signin") : B("login", I("user") + "<span>Sign in</span>", "signin", "", "Sign in")}</div></div>
 <nav class="rail">${nav}<hr><small title="Newest release first">Communities</small>${db.models
       .slice(0, 8)
       .map((m) =>
@@ -320,8 +589,8 @@ function shell() {
       )
       .join(
         "",
-      )}${A("/models", "All model communities", "comm more")}<hr><small>Library</small>${linkNav("/bookmarks", "save", "Bookmarks")}${linkNav("/drafts", "list", "My drafts")}${linkNav("/skill", "chip", "Install skill")}${user?.admin ? linkNav("/admin", "filter", "Admin") : ""}
-<div class="railfoot">${A("/about", "About Runbit")}${A("/policy", "Community rules")}<a href="${fixtures ? "feed.xml" : "/feed.xml"}" class="rss" data-external>${I("bolt")}RSS: new drops and creations</a><span>${fixtures ? "Read-only preview" : "Open source · AGPL"}</span></div></nav>
+      )}${A("/models", "All model communities", "comm more")}<hr><small>Library</small>${linkNav("/bookmarks", "save", "Bookmarks")}${liveSite ? "" : linkNav("/drafts", "list", "My drafts")}${linkNav("/skill", "chip", "Install skill")}${user?.admin ? linkNav("/admin", "filter", "Admin") : ""}
+<div class="railfoot">${A("/about", "About Runbit")}${A("/policy", "Community rules")}<a href="${fixtures ? "feed.xml" : "/feed.xml"}" class="rss" data-external>${I("bolt")}RSS: new drops and creations</a><span>${liveSite ? "Public beta" : fixtures ? "Read-only preview" : "Open source · AGPL"}</span></div></nav>
 <nav class="mobile">${linkNav("/", "home", "Home")}${linkNav("/models", "box", "Drops")}${B("submit", I("plus") + "Submit")}${linkNav("/discussions", "chat", "Discuss")}${B("menu", I("list") + "More")}</nav>`;
   $("footer").innerHTML =
     "Runbit · Real AI-built projects, linked from their creators. Model attributions show their source. " +
@@ -394,7 +663,7 @@ const handle = (m) => "m/" + m.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-");
 function community(m, tab, projects, talk) {
   const items = projects.filter((p) => p.model === m.id),
     threads = talk.filter((p) => p.model === m.id),
-    prompts = items.filter((p) => p.prompt),
+    prompts = items.filter((p) => p.prompt || p.promptsUrl),
     playableN = items.filter(playable).length,
     banner = items.find((p) => p.image || p.images?.length),
     siblings = db.models.filter(
@@ -419,10 +688,14 @@ function community(m, tab, projects, talk) {
     tab === "release"
       ? releaseNotes(m, brief)
       : tab === "discussions"
-        ? `<section class="panel stack"><div class="row bar"><h2>${I("chat")}Start a thread in ${e(handle(m))}</h2>${B("discuss", I("plus") + "New discussion", "btn primary", m.id)}</div><div class="chips">${asks.map((t) => B("ask", e(t), "btn chip", m.id)).join("")}</div></section>${feed(threads, "Threads", "discussion")}`
+        ? liveSite
+          ? forum(m.id)
+          : `<section class="panel stack"><div class="row bar"><h2>${I("chat")}Start a thread in ${e(handle(m))}</h2>${B("discuss", I("plus") + "New discussion", "btn primary", m.id)}</div><div class="chips">${asks.map((t) => B("ask", e(t), "btn chip", m.id)).join("")}</div></section>${feed(threads, "Threads", "discussion")}`
         : tab === "prompts"
-          ? prompts.map(promptCard).join("") ||
-            `<p class="panel">No public prompts on ${e(handle(m))} yet. Prompts appear when creators publish them with a creation.</p>`
+          ? prompts.length
+            ? feed(prompts, "Prompt sources", "prompt")
+            : "" ||
+              `<p class="panel">No public prompts on ${e(handle(m))} yet. Prompts appear when creators publish them with a creation.</p>`
           : (brief ? releaseStrip(m, brief) : "") + feed(items, "Creations");
   return `<section class="community">
 <div class="cbanner">${banner ? cover(banner, true) : ""}<div class="shade"></div>
@@ -535,6 +808,10 @@ function feed(posts, title = "Community arcade", mode = "project") {
       p.title,
       p.description,
       p.owner,
+      p.creator,
+      p.handle,
+      p.repo,
+      p.collection,
       p.agent,
       p.category,
       p.prompt,
@@ -559,7 +836,7 @@ function feed(posts, title = "Community arcade", mode = "project") {
       (!filters.agent || p.agent === filters.agent) &&
       (!filters.category || p.category === filters.category) &&
       (!filters.playable || playable(p)) &&
-      (!filters.prompt || p.prompt) &&
+      (!filters.prompt || p.prompt || p.promptsUrl) &&
       (!filters.repo || p.repo) &&
       (!filters.period || Date.now() - p.created < filters.period * 86400000),
   );
@@ -572,9 +849,27 @@ function feed(posts, title = "Community arcade", mode = "project") {
           ? proofScore(b) - proofScore(a) || hot(b) - hot(a)
           : hot(b) - hot(a),
   );
+  // A bulk import cannot displace independent projects from the default feed.
+  if (sort === "Hot" && mode === "project") {
+    const studies = arr.filter((p) => p.collection),
+      regular = arr.filter((p) => !p.collection);
+    regular.sort(
+      (a, b) =>
+        Number(!!b.demo && !!b.image) - Number(!!a.demo && !!a.image) ||
+        Number(!!a.indexed) - Number(!!b.indexed),
+    );
+    const mixed = [];
+    let idx = 0;
+    for (const x of regular) {
+      mixed.push(x);
+      if (mixed.length % 6 === 5 && idx < studies.length)
+        mixed.push(studies[idx++]);
+    }
+    arr = mixed.concat(studies.slice(idx));
+  }
   let active = Object.values(filters).some(Boolean),
     grid = mode === "project" && view === "grid";
-  return `<section class="feedsec"><div class="row bar"><h2>${I(mode === "discussion" ? "chat" : mode === "prompt" ? "code" : "game")}${e(title)}</h2>
+  return `<section class="feedsec"><div class="row bar"><h2>${I(mode === "discussion" ? "chat" : mode === "prompt" ? "code" : "game")}${e(title)} <small class="meta">${arr.length}</small></h2>
 <div class="tabs">${(mode === "project" ? ["Hot", "New", "Top", "Proof"] : ["Hot", "New", "Top"]).map((k, n) => B("sort", I(["hot", "bolt", "star", "chip"][n]) + k, sort === k ? "on" : "", k, k === "Proof" ? "Proof: most checks passed first" : "")).join("")}</div>
 <div class="actions push">${mode === "project" ? B("playonly", I("play") + "<span>Playable</span>", filters.playable ? "on" : "", "", "Show only playable creations") : ""}${B("filter", I("filter") + "<span>Filters</span>", active ? "on" : "", "", "Filters")}${mode === "project" ? '<div class="view">' + B("grid", I("grid"), grid ? "on" : "", "", "Gallery view") + B("list", I("list"), !grid ? "on" : "", "", "Compact view") + "</div>" : ""}</div></div>
 ${active ? B("clear", "Clear filters ×", "on") : ""}
@@ -589,10 +884,13 @@ ${active ? B("clear", "Clear filters ×", "on") : ""}
   }</div>${arr.length > page * 12 ? B("more", "Show more", "btn") : ""}</section>`;
 }
 function promptCard(p) {
+  if (!p.prompt && p.promptsUrl)
+    return `<article class="panel row bar"><div class="grow"><h3>${A(path(p), e(p.title))}</h3><div class="meta">${who(p)} ${chip(p)}</div></div>${ext(p.promptsUrl, "Read prompt", "btn")}</article>`;
   return `<section id="prompt-${p.id}" class="panel"><div class="row"><h3>${A(path(p), e(p.title))}</h3>${B("copy", I("copy") + "Copy prompt", "btn", p.id)}</div><div class="meta">${who(p)} ${chip(p)} · ${p.fixture ? "Sample" : p.state === "draft" ? "Draft" : "Creator-approved"}</div><pre>${e(p.prompt)}</pre>${B("remix", "Use in a creation", "on", p.id)}</section>`;
 }
 
 function thread(p) {
+  if (liveSite) return forum(p.id, p.title);
   const kids = new Map();
   for (let c of db.comments.filter((c) => c.post === p.id)) {
     if (!kids.has(c.parent)) kids.set(c.parent, []);
@@ -624,7 +922,7 @@ ${(p.images || [])
   .map((k) => '<img alt="Additional screenshot" src="/media/' + k + '">')
   .join("")}
 <div class="actions wrap">${launch(p, true)}${p.repo ? ext(p.repo, "GitHub", "btn") : ""}${p.prompt ? B("copy", I("copy") + "Copy prompt", "btn", p.id) : ""}
-${draft ? "" : vote(p) + save(p) + B("share", "Share", "btn", p.id) + B("flag", "Report", "", p.id)}
+${p.promptsUrl ? '<span id="prompt-' + p.id + '">' + ext(p.promptsUrl, "Read prompt", "btn") + "</span>" : ""}${p.fileUrl ? ext(p.fileUrl, "View HTML", "btn") : ""}${draft ? "" : vote(p) + save(p) + B("share", "Share", "btn", p.id) + (liveSite ? ext(issueLink("[Report] " + p.id, "Please describe the issue without including private information."), "Report") : B("flag", "Report", "", p.id))}
 ${mine ? B("edit", "Edit", "btn", p.id) + B("delete", "Delete", "", p.id) : ""}${user?.admin && !draft && p.kind === "project" ? B("feature", p.featured ? "Unfeature" : "Feature", "", p.id) : ""}</div>
 ${p.demo || p.image ? '<p class="meta note">' + (p.demo ? "The demo is a third-party site and opens in a new tab without Runbit cookies. " : "") + (p.image ? "Image " + (p.imageFrom === "list" ? "from the public-domain list that features it" : p.imageFrom === "video" ? "is a frame from " + e(p.creator) + "'s launch video" : p.official || p.imageFrom === "site" ? "from " + e(p.creator) + "'s demo site" : "from " + e(p.creator) + "'s repository") + ", shown as a link preview and not stored by Runbit." : "") + "</p>" : ""}
 <div class="prose">${markdown(p.description)}</div>
@@ -727,6 +1025,44 @@ function proofPanel(p) {
     .join("")}</ul></div>`;
 }
 function linkedNotice(p) {
+  if (p.social)
+    return (
+      '<div class="notice stack"><b>Linked from the creator’s post</b><span>' +
+      e(p.claim) +
+      " " +
+      ext(p.sourcePage, "Original post") +
+      "</span><span>" +
+      e(p.playNote) +
+      "</span></div>"
+    );
+  if (p.collection || p.discovered)
+    return (
+      '<div class="notice stack"><b>' +
+      ext(
+        p.sourcePage,
+        p.collection ? "Creator’s gallery" : "Creator’s README",
+      ) +
+      "</b><span>" +
+      e(p.claim) +
+      " · " +
+      ext(p.repo + "/tree/" + p.commit, "Pinned source") +
+      "</span><span>" +
+      (p.linkChecked
+        ? "Demo returned HTML on " + e(p.linkChecked) + ". "
+        : p.collection
+          ? "Creator-listed demo. "
+          : "") +
+      "Check usage rights with the creator.</span>" +
+      (p.collection
+        ? A("/labs/" + p.collection, "Browse collection", "on") +
+          (db.posts.some(
+            (x) => x.topic === p.topic && x.id !== p.id && x.state === "public",
+          )
+            ? A("/compare/" + p.id, "Compare this subject →", "on")
+            : "")
+        : "") +
+      "</div>"
+    );
   if (p.official)
     return (
       '<div class="notice stack"><b>Official provider demo · not hosted by Runbit</b><span>' +
@@ -787,7 +1123,11 @@ function buildDetails(p) {
     p.fixture
       ? "Synthetic fixture"
       : p.external
-        ? "Creator's public README"
+        ? p.social
+          ? "Creator post"
+          : p.collection
+            ? "Creator gallery"
+            : "Creator's public README"
         : fieldSource(p, k);
   const cost = p.cost
     ? {
@@ -862,9 +1202,9 @@ function submit(m) {
     `<form data-form="ghfill" class="quick stack"><label for="ghurl"><b>Fastest: paste your GitHub link</b><span class="meta">Runbit reads the public repo name, description, demo link and license, and spots a model named in your README. You review everything before a private draft.</span></label><div class="row"><input id="ghurl" name="url" type="url" required placeholder="https://github.com/you/your-project" autocomplete="off">${send("Fill")}</div></form><div class="stack">${B("create", I("game") + "Share a creation", "btn primary", m)}${B("import", I("box") + "Import project report", "btn")}${B("discuss", I("chat") + "Start a discussion", "btn", m)}${A("/drafts", "View private drafts")}</div>`,
   );
 }
-const command = "node skills/runbit-share/run.mjs install";
+const command = "npx skills add ShayChen817/runbit --skill runbit-share";
 function skill() {
-  return `<section class="panel narrow stack"><h1>Runbit Share</h1><p>Turn an approved local session into a private draft. Keep a Markdown and JSON report even without an account.</p><h2>Install from this checkout</h2><pre>${command}</pre>${B("install", "Copy command", "btn primary")}<p>Run at the repo root with Node 24. Reload your project skills in Codex CLI or Claude Code.</p><h2>Try it</h2><pre>Share this session to Runbit.</pre><p>Choose your session file, inspect the local report, edit prompts and confirm transfer. Approve a temporary draft grant in the browser. Only you can publish the draft.</p><pre>npm run report -- example</pre><p>Missing session logs? Use the example as a template. Unknown usage stays blank. Check for private details before sending. The scanner can miss secrets.</p>${B("import", "Import reviewed JSON", "btn")}${user ? B("revoke", "Revoke draft access", "btn") : ""}</section>`;
+  return `<section class="panel narrow stack"><h1>Runbit Share</h1><p>Turn the project in your editor into a public submission. Review every field before it leaves your computer.</p><h2>1. Install in your project</h2><pre>${command}</pre>${B("install", "Copy command", "btn primary")}<p>Choose Codex or Claude Code. Requires Node 24. For manual installation, ${ext(REPO + "/tree/main/skills/runbit-share", "open the skill directory")}.</p><h2>2. Ask your agent</h2><pre>Publish this project to Runbit.</pre><p>Review the title, demo, model, run instructions, public screenshots and selected prompts. No session logs are included in a public submission.</p><h2>3. Confirm and share</h2><p>Approve the exact draft to open a public GitHub issue with GitHub CLI. A moderator reviews the listing. Add the generated badge to your README.</p><div><img width="206" height="32" src="${SITE}badges/project.svg" alt="Runbit project badge"></div>${A("/founders", "Join the Founding 100 →", "on")}${fixtures ? "" : B("import", "Import local report", "btn") + (user ? B("revoke", "Revoke draft access", "btn") : "")}</section>`;
 }
 function admin() {
   if (!user?.admin) return "<p>Admin access required.</p>";
@@ -895,8 +1235,32 @@ function content() {
     projects = posts.filter((p) => p.kind === "project"),
     talk = posts.filter((p) => p.kind === "discussion");
   const missing = "<h1>Page unavailable</h1>" + A("/", "Return home", "btn");
+  if (section === "founders") return founding();
+  if (section === "creators" && id) return creatorsPage(id, projects);
+  if (section === "labs") return labs(projects, id);
+  if (section === "compare") return compare(projects, id, version);
+  if (section === "submissions" && /^\d+$/.test(id))
+    return (
+      '<section class="panel stack" data-submission="' +
+      id +
+      '">Loading submission…</section>'
+    );
+  if (section === "r" && id && version) {
+    const repo = "https://github.com/" + id + "/" + version;
+    const p = projects.find(
+      (x) => x.repo?.toLowerCase() === repo.toLowerCase(),
+    );
+    return p
+      ? detail(p)
+      : '<section class="panel stack"><h1>Awaiting listing</h1>' +
+          ext(
+            board + "?q=" + encodeURIComponent('is:issue "' + repo + '"'),
+            "Find the submission",
+          ) +
+          "</section>";
+  }
   if (!section)
-    return `${dropAlert()}<div class="spot">${hero()}<section class="panel drops"><div class="row"><h2>${I("bolt")}Model drops</h2>${A("/models", "View all " + I("right"))}</div>${drops(db.models.slice(0, 3))}</section></div>${corners()}${feed(projects, "Real creations")}`;
+    return `${dropAlert()}<div class="spot">${hero()}<section class="panel drops"><div class="row"><h2>${I("bolt")}Model drops</h2>${A("/models", "View all " + I("right"))}</div>${drops(db.models.slice(0, 3))}</section></div>${daily(projects)}${corners()}${feed(projects, "Real creations")}`;
   if (section === "models") {
     if (!id)
       return `<div class="stack"><div class="row bar"><h1>${I("bolt")}Model drops</h1><span class="meta">Every release with an official source. Covers are real work linked from creators.</span></div>${dropGrid()}</div>`;
@@ -907,7 +1271,7 @@ function content() {
   }
   if (
     (section === "drafts" && !user) ||
-    (section === "bookmarks" && !user) ||
+    (section === "bookmarks" && !user && !liveSite) ||
     (section === "authorize" && !user)
   )
     return B("login", "Sign in to continue", "btn primary");
@@ -923,6 +1287,8 @@ function content() {
       "Bookmarks",
       "all",
     );
+  if (liveSite && section === "discussions" && !id)
+    return "<h1>Discussions</h1>" + forum("") + starters();
   if (section === "discussions" && !id)
     return (
       `<div class="row bar"><h1>${I("chat")}Discussions</h1>${B("discuss", "Start a discussion", "btn primary")}</div>` +
@@ -937,7 +1303,7 @@ function content() {
   if (section === "explore") return feed(projects, "Explore");
   if (section === "prompts")
     return feed(
-      projects.filter((p) => p.prompt),
+      projects.filter((p) => p.prompt || p.promptsUrl),
       "Prompts",
       "prompt",
     );
@@ -985,6 +1351,12 @@ function content() {
       A("/skill", "Share your session", "btn") +
       "</section>"
     );
+  if (liveSite && section === "policy")
+    return (
+      '<section class="panel stack"><h1>Community rules & privacy</h1><p>Credit creators. Share only public material you have permission to publish. No spam, impersonation, harassment or secrets. Submit, claim and discuss through GitHub. All issues and comments are public. Runbit reads recent public threads from GitHub and loads previews from external hosts. Bookmarks and theme preferences stay in your browser.</p><p>Third-party demos open separately. Check licenses before reusing work. Report a broken link, ask for a correction or request removal through ' +
+      ext(board, "GitHub Issues") +
+      ".</p></section>"
+    );
   if (section === "policy")
     return '<section class="panel narrow"><h1>Community rules & privacy</h1><p>This local preview stores profiles, hashed passwords, contributions and activity on this computer. Drafts are private to your account. Published content is visible to other users of this instance. Delete posts from their detail pages or delete your account in the account menu.</p><p>Share work you have permission to publish. You retain ownership. Only submit prompts you agree others may copy. Check repository licenses. No harassment, impersonation, malicious links, secrets or spam. Critique tools freely. Use Report on posts and comments to notify the local moderator.</p><p>Third-party demos open outside Runbit. Review their privacy terms before use. Public terms and operator contact are pending review.</p></section>';
   return missing;
@@ -994,11 +1366,17 @@ function render() {
   shell();
   main.innerHTML = content();
   draw(main);
+  if (liveSite) void hydrateBoard(main);
   document.title =
     (main.querySelector("h1")?.textContent.trim() ||
       "New models. New creations.") +
     " · " +
     brand;
+  if (liveSite)
+    for (const a of document.querySelectorAll(
+      'a[href^="/"]:not([data-external])',
+    ))
+      a.setAttribute("href", "#" + a.getAttribute("href"));
   if (routeState.hash)
     document.getElementById(routeState.hash.slice(1))?.scrollIntoView();
 }
@@ -1036,13 +1414,29 @@ document.addEventListener("keydown", (ev) => {
 async function share(p) {
   modal(
     "Share project",
-    '<canvas id="buildcard" width="1200" height="630"></canvas><div class="actions">' +
-      B("link", "Copy project link", "btn primary") +
+    '<canvas id="buildcard" width="1200" height="630"></canvas><div class="actions wrap">' +
+      B("link", "Copy project link", "btn primary", p.id) +
+      (p.external
+        ? B("badge", "Copy README badge", "btn", p.id) +
+          ext(
+            "https://twitter.com/intent/tweet?" +
+              new URLSearchParams({
+                text: p.title + " · " + modelname(p) + " on Runbit",
+                url: permalink(p),
+              }),
+            "Share on X",
+            "btn",
+          )
+        : "") +
       '<a class="btn" id="download" download="runbit.png">Save card</a></div>',
   );
   let el = $("#buildcard"),
     c = el.getContext("2d"),
-    img = scene(document.createElement("canvas"), p.art || "beats", true);
+    img = scene(
+      document.createElement("canvas"),
+      p.art || (p.external ? "cart:" + p.category + ":" + p.id : "beats"),
+      true,
+    );
   if (p.images?.length) {
     img = new Image();
     img.src = "/media/" + p.images[0];
@@ -1071,13 +1465,22 @@ async function share(p) {
   c.fillStyle = "white";
   c.font = "30px monospace";
   c.fillText(
-    "@" + p.owner + " · " + modelname(p) + (p.agent ? " · " + p.agent : ""),
+    "@" +
+      (p.handle || p.creator || p.owner) +
+      " · " +
+      modelname(p) +
+      (p.agent ? " · " + p.agent : ""),
     42,
     506,
     1100,
   );
   c.font = "23px monospace";
-  c.fillText(brand + " / " + routeState.origin + path(p), 42, 583, 1100);
+  c.fillText(
+    brand + " / " + (p.external ? permalink(p) : routeState.origin + path(p)),
+    42,
+    583,
+    1100,
+  );
   $("#download").href = el.toDataURL();
 }
 function error(err) {
@@ -1091,12 +1494,13 @@ document.addEventListener("click", async (ev) => {
     if (
       a &&
       !a.hasAttribute("data-external") &&
-      a.getAttribute("href")?.startsWith("/") &&
+      (a.getAttribute("href")?.startsWith("/") ||
+        (liveSite && a.getAttribute("href")?.startsWith("#/"))) &&
       !ev.ctrlKey &&
       !ev.metaKey
     ) {
       ev.preventDefault();
-      return go(a.getAttribute("href"));
+      return go(a.getAttribute("href").replace(/^#\//, "/"));
     }
     let btn = ev.target.closest("[data-a]");
     if (!btn) return;
@@ -1104,6 +1508,73 @@ document.addEventListener("click", async (ev) => {
       p =
         db.posts.find((x) => x.id === id) ||
         db.comments.find((x) => x.id === id);
+    if (act === "shuffle") {
+      const other = db.posts.filter(
+        (x) => x.topic && x.state === "public" && x.image,
+      );
+      const groups = new Map();
+      for (const x of other) {
+        if (!groups.has(x.topic)) groups.set(x.topic, []);
+        groups.get(x.topic).push(x);
+      }
+      const pool = [...groups.values()].filter((g) => g.length > 1);
+      const pick = (a) => a[Math.floor(Math.random() * a.length)];
+      const g = pick(pool),
+        left = pick(g),
+        right = pick(g.filter((x) => x !== left));
+      return go("/compare/" + left.id + "/" + right.id);
+    }
+    if (act === "pairlink") {
+      const d = $(".duel").dataset;
+      await navigator.clipboard.writeText(
+        SITE + "#/compare/" + d.left + "/" + d.right,
+      );
+      return toast("Challenge link copied");
+    }
+    if (act === "pick") {
+      for (const el of main.querySelectorAll(".duelshot")) {
+        el.disabled = true;
+        el.querySelector("b").textContent =
+          el.dataset.id === id ? "★ Your pick" : "Other take";
+        el.closest("article").querySelector(".inside").hidden = false;
+      }
+      return;
+    }
+    if (act === "badge") {
+      const member = founderFor(id);
+      await navigator.clipboard.writeText(
+        member
+          ? badgeCode(SITE + "#/creators/" + id, member.number)
+          : badgeCode(permalink(p)),
+      );
+      return toast("README badge copied");
+    }
+    if (liveSite) {
+      if (act === "submit") return publicSubmit(id);
+      if (act === "bookmark") {
+        db.saved = db.saved.includes(id)
+          ? db.saved.filter((k) => k !== id)
+          : [...db.saved, id];
+        localStorage.runbitBookmarks = JSON.stringify(db.saved);
+        return render();
+      }
+      if (["topic", "ask", "discuss"].includes(act)) {
+        const [scope, t] =
+          act === "topic"
+            ? STARTERS[Number(id)]
+            : [id, act === "ask" ? btn.textContent.trim() : ""];
+        return modal(
+          "Start a public thread",
+          "<p>GitHub hosts replies. Keep the bracketed tag so Runbit can find the thread.</p>" +
+            ext(
+              issueLink("[Discuss" + (scope ? " " + scope : "") + "] " + t),
+              "Continue on GitHub",
+              "btn primary",
+            ),
+        );
+      }
+    }
+
     if (act === "close") {
       sessionStorage.removeItem("pendingSubmit");
       return dlg.close();
@@ -1199,7 +1670,9 @@ document.addEventListener("click", async (ev) => {
           ? command
           : act === "copy"
             ? p.prompt
-            : routeState.origin + routeState.pathname,
+            : p?.external
+              ? permalink(p)
+              : routeState.origin + routeState.pathname,
       );
       btn.textContent = "Copied!";
       setTimeout(() => {
@@ -1213,13 +1686,7 @@ document.addEventListener("click", async (ev) => {
       }, 1400);
       return;
     }
-    if (act === "share")
-      return fixtures
-        ? modal(
-            "Offline arcade",
-            "<p>Share cards are available in the full app.</p>",
-          )
-        : share(p);
+    if (act === "share") return share(p);
     if (!user) {
       if (act === "submit") sessionStorage.setItem("pendingSubmit", id);
       return login();
@@ -1362,6 +1829,18 @@ document.addEventListener("submit", async (ev) => {
       page = 1;
       dlg.close();
       return render();
+    }
+    if (f === "propose") {
+      const draft = reviewIssue(raw);
+      return modal(
+        "Review public submission",
+        "<h3>" +
+          e(draft.title) +
+          "</h3><pre>" +
+          e(draft.body) +
+          "</pre><p>Anyone can read the issue after you submit it on GitHub. A moderator reviews listings.</p>" +
+          ext(draft.url, "Continue to GitHub", "btn primary"),
+      );
     }
     if (f === "ghfill") {
       const g = await api("github-preview", { url: raw.url });

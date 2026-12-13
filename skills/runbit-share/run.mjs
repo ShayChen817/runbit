@@ -144,6 +144,7 @@ async function main() {
       for (const name of [
         "run.mjs",
         "adapters.mjs",
+        "publish.mjs",
         "contract.mjs",
         "SKILL.md",
         "schema.json",

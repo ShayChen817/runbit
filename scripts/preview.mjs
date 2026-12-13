@@ -24,7 +24,16 @@ const data = {
   notices: [],
 };
 const get = (name) => read("public/" + name, "utf8");
-let source = ["ui", "art", "play", "briefs", "logos", "app"]
+let source = [
+  "ui",
+  "art",
+  "play",
+  "briefs",
+  "logos",
+  "founders",
+  "community",
+  "app",
+]
   .map((n) =>
     get(n + ".js")
       .replace(/^import [^;]*;/gm, "")
@@ -42,7 +51,7 @@ let html = get("index.html")
     '<script type="module" src="/app.js"></script>',
     () =>
       '<script type="module">globalThis.RUNBIT_PREVIEW=' +
-      JSON.stringify(data) +
+      JSON.stringify(data).replaceAll("<", "\\u003c") +
       ";const I=icon;\n" +
       source +
       "</script>",

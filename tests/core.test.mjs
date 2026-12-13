@@ -116,6 +116,8 @@ test("Report allowlist, privacy and URL checks", () => {
 process.env.PORT = "4198";
 process.env.RUNBIT_DB = ":memory:";
 const { app } = await import("../server.mjs");
+if (!app.listening)
+  await new Promise((resolve) => app.once("listening", resolve));
 after(() => {
   app.closeAllConnections();
   app.close();

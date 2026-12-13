@@ -1,42 +1,137 @@
-// Builds the static, read-only GitHub Pages preview from the offline bundle.
-// No accounts, writes or server: samples stay labeled, real projects link out.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
-import { seed } from "../db/seed.mjs";
+import { catalog } from "../db/catalog.mjs";
+import { inspectPages } from "../db/discovery.mjs";
+import { founders, validateFounders, badgeSvg } from "../public/founders.js";
+import { permalink } from "../public/community.js";
+validateFounders(founders);
 const SITE = "https://shaychen817.github.io/runbit/";
-let html = readFileSync("artifacts/Runbit.html", "utf8")
-  .replaceAll("Offline preview", "Read-only preview")
-  // Samples are illustrative, so keep the preview out of search results
-  // until real community content exists.
-  .replace(
-    "<head>",
-    '<head><meta name="robots" content="noindex"><link rel="alternate" type="application/rss+xml" title="Runbit: new creations and model drops" href="feed.xml">',
-  );
-mkdirSync("_site", { recursive: true });
-writeFileSync("_site/index.html", html);
-writeFileSync("_site/.nojekyll", "");
-writeFileSync("_site/robots.txt", "User-agent: *\nDisallow: /\n");
-// RSS: every linked creation and model release, newest first. Links go to the
-// creator's demo or repository and the provider's announcement.
-const db = new DatabaseSync(":memory:");
-db.exec(readFileSync("db/001.sql", "utf8"));
-seed(db);
 const esc = (s) =>
   String(s ?? "").replace(/[<>&'"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
-const models = Object.fromEntries(
-  db
-    .prepare("select * from models")
-    .all()
-    .map((m) => [m.id, m]),
+// Check each gallery once, instead of hitting one creator with 1,676 requests.
+const verifiedLinks = new Set();
+async function checkGalleries() {
+  const names = [
+    ...new Set(catalog.filter((p) => p.collection).map((p) => p.collection)),
+  ];
+  for (const name of names) {
+    const url = "https://miaai-lab.github.io/" + name + "/";
+    try {
+      const r = await fetch(url, {
+        redirect: "error",
+        signal: AbortSignal.timeout(9000),
+      });
+      if (!r.ok || !r.headers.get("content-type")?.includes("text/html"))
+        throw Error("HTTP " + r.status);
+      const html = await r.text();
+      for (const p of catalog.filter((p) => p.collection === name)) {
+        const file = p.demo.slice(url.length);
+        if (html.includes('href="' + file + '"')) verifiedLinks.add(p.id);
+        else delete p.demo;
+      }
+    } catch (error) {
+      // Transport failures leave the original, pinned creator links available.
+      console.warn("Gallery not checked", name, error.message);
+    }
+  }
+  console.log("Live gallery links:", verifiedLinks.size);
+}
+if (process.env.GITHUB_ACTIONS === "true" || process.argv.includes("--online"))
+  await Promise.all([inspectPages(catalog), checkGalleries()]);
+const html = readFileSync("artifacts/Runbit.html", "utf8");
+const marker = "globalThis.RUNBIT_PREVIEW=",
+  start = html.indexOf(marker) + marker.length,
+  finish = html.indexOf(";const I=icon;", start);
+if (start < marker.length || finish < start) throw Error("Missing catalog");
+const data = JSON.parse(html.slice(start, finish));
+const lookup = new Map(catalog.map((p) => [p.id, p]));
+for (const p of data.posts) {
+  if (!p.external || !lookup.has(p.id))
+    throw Error("Unexpected public content");
+  if (p.discovered) Object.assign(p, lookup.get(p.id), { created: p.created });
+  if (p.collection && !lookup.get(p.id).demo) delete p.demo;
+}
+const out = (
+  html.slice(0, start - marker.length) +
+  "globalThis.RUNBIT_PUBLIC=true;" +
+  marker +
+  JSON.stringify(data).replaceAll("<", "\\u003c") +
+  html.slice(finish)
+)
+  .replace(
+    "Runbit · Offline arcade",
+    "Runbit · Play AI creations and explore model releases",
+  )
+  .replace(
+    "Runbit · Offline arcade",
+    "Runbit · Play AI creations and explore model releases",
+  )
+  .replace(
+    '<meta name="robots" content="noindex">',
+    '<link rel="canonical" href="' +
+      SITE +
+      '"><meta name="description" content="Browse AI-built games, tools and experiments. Open a demo, read the prompt and compare models."><link rel="alternate" type="application/rss+xml" title="Runbit" href="feed.xml">',
+  );
+mkdirSync("_site/badges", { recursive: true });
+writeFileSync("_site/index.html", out);
+writeFileSync("_site/.nojekyll", "");
+writeFileSync(
+  "_site/robots.txt",
+  "User-agent: *\nAllow: /\nSitemap: " + SITE + "sitemap.xml\n",
 );
-const items = db
-  .prepare("select * from posts where state='public'")
-  .all()
-  .map((p) => ({ ...p, ...JSON.parse(p.data) }))
-  .filter((p) => p.external)
+writeFileSync("_site/badges/project.svg", badgeSvg());
+for (const f of founders)
+  if (f.handle)
+    writeFileSync(
+      "_site/badges/founder-" + f.number + ".svg",
+      badgeSvg(f.number),
+    );
+const stats = {
+  total: catalog.length,
+  collections: catalog.filter((p) => p.collection).length,
+  independent: catalog.filter((p) => !p.collection).length,
+  demos: catalog.filter((p) => p.demo).length,
+  discoveryChecks: catalog.filter((p) => p.linkChecked).length,
+  liveGalleryLinks: verifiedLinks.size,
+  creators: new Set(catalog.map((p) => p.creator.toLowerCase())).size,
+  build: process.env.GITHUB_SHA || "local",
+};
+console.log(stats);
+writeFileSync("_site/stats.json", JSON.stringify(stats));
+const urls = [SITE];
+for (const p of data.posts) {
+  if (!/^[a-z0-9_-]+$/i.test(p.id)) throw Error("Invalid public path");
+  const url = permalink(p),
+    to = SITE + "#/projects/" + p.id,
+    title = esc(
+      p.title +
+        " · " +
+        (data.models.find((m) => m.id === p.model)?.name ||
+          p.reportedModel ||
+          p.agent ||
+          "Runbit"),
+    ),
+    desc = esc(p.description);
+  urls.push(url);
+  const dir = "_site/p/" + p.id;
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(
+    dir + "/index.html",
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="canonical" href="${url}"><meta name="description" content="${desc}"><meta property="og:url" content="${url}"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:type" content="website">${p.image ? '<meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="' + esc(p.image) + '">' : ""}<script>location.replace("${to}")</script></head><body><h1>${title}</h1><p>By ${esc(p.creator)}</p><p>${desc}</p><a href="${to}">View project on Runbit</a></body></html>`,
+  );
+}
+writeFileSync(
+  "_site/sitemap.xml",
+  '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+    urls.map((u) => "<url><loc>" + esc(u) + "</loc></url>").join("") +
+    "</urlset>",
+);
+
+const models = Object.fromEntries(data.models.map((m) => [m.id, m]));
+const items = data.posts
+  .filter((p) => !p.collection)
   .map((p) => ({
     title: p.title + (models[p.model] ? " · " + models[p.model].name : ""),
-    link: p.demo || p.repo,
+    link: permalink(p),
     date: new Date(p.created),
     text: p.description + " By " + p.creator + ".",
   }))

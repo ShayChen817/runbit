@@ -6,6 +6,8 @@
 // page, and never stored by Runbit. Entries carry no seeded votes.
 // Descriptions are Runbit's own one-line summaries. Re-check with
 // `npm run verify:catalog` before relying on them; remove an entry on request.
+import { studies } from "./series.mjs";
+import { expanded } from "./discovery.mjs";
 import { more } from "./catalog-more.mjs";
 export const CHECKED = "2026-12-13";
 const astra = [
@@ -178,12 +180,33 @@ const astra = [
       "A low-latency keyboard launcher for Linux and Wayland with no daemon or background indexer. Written in C.",
   },
 ];
-export const catalog = [...astra, ...more];
+const direct = {
+  id: "earthtojake25d",
+  title: "2.5D",
+  creator: "Jake Fitzgerald",
+  handle: "earthtojake",
+  model: "astra",
+  social: true,
+  creatorUrl: "https://x.com/earthtojake",
+  sourcePage: "https://x.com/earthtojake/status/2131870709098107222",
+  demo: "https://25d.earthtojake.com/",
+  repo: "",
+  category: "Games",
+  created: "2026-12-12T21:55:00Z",
+  claim:
+    "Jake Fitzgerald credits GPT-6.3 Astra in his launch post and links the game in the reply.",
+  description:
+    "Swing between New York rooftops in a painterly 2.5D game. Move with WASD, sprint with Shift, jump with Space and hold E to swing. Press Esc for all controls.",
+  playNote: "If the game won’t load, try switching networks.",
+  checked: "2026-12-14",
+};
+const core = [direct, ...astra, ...more];
+export const catalog = [...core, ...expanded(core), ...studies()];
 export const CATALOG_OWNER = "github_links";
 export function seedCatalog(db) {
   db.prepare("insert or ignore into users(name,bio) values(?,?)").run(
     CATALOG_OWNER,
-    "Links to public GitHub projects. Not a person and not a Runbit member. Creators are credited on each post.",
+    "Links to independent and public GitHub projects. Not a person and not a Runbit member. Creators are credited on each post.",
   );
   for (const c of catalog) {
     const { id, created, featured, model = "astra", ...rest } = c;
@@ -196,7 +219,11 @@ export function seedCatalog(db) {
       CATALOG_OWNER,
       model,
       Date.parse(created),
-      JSON.stringify({ ...rest, external: true, checked: CHECKED }),
+      JSON.stringify({
+        ...rest,
+        external: true,
+        checked: rest.checked || CHECKED,
+      }),
       featured ? 1 : 0,
     );
   }

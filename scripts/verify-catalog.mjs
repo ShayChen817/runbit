@@ -18,8 +18,27 @@ const gh = async (path) => {
   return r.ok ? r.json() : null;
 };
 let failed = 0;
+const checked = new Map();
 for (const c of catalog) {
   const problems = [];
+  if (c.collection) {
+    if (!checked.has(c.collection)) {
+      const tree = await gh(
+        "MiaAI-Lab/" + c.collection + "/git/trees/" + c.commit + "?recursive=1",
+      );
+      checked.set(c.collection, new Set((tree?.tree || []).map((x) => x.path)));
+    }
+    const files = checked.get(c.collection);
+    for (const url of [c.fileUrl, c.promptsUrl, c.image, c.sourcePage]) {
+      if (!files.has(url.split(c.commit + "/")[1]))
+        problems.push("Missing " + url);
+    }
+    if (problems.length) {
+      failed++;
+      console.log("DRIFT", c.title, problems);
+    }
+    continue;
+  }
   if (c.official) {
     const page = await fetch(c.sourcePage, {
       headers: { "User-Agent": "Mozilla/5.0 runbit-catalog-check" },
@@ -41,14 +60,16 @@ for (const c of catalog) {
   else if (c.repo) {
     const spdx = repo.license?.spdx_id;
     const license = spdx && spdx !== "NOASSERTION" ? spdx : null;
-    if (license !== c.license)
+    if (!c.discovered && license !== c.license)
       problems.push("license now " + (license || "none"));
     if (repo.private || repo.archived) problems.push("private or archived");
     const readme = await gh(slug + "/readme");
     const text =
       (repo.description || "") +
       (readme ? Buffer.from(readme.content, "base64").toString() : "");
-    const rx = c.claimRx ?? (c.model === "astra" ? "astra" : null);
+    const rx = c.discovered
+      ? c.agent || c.reportedModel || null
+      : (c.claimRx ?? (c.model === "astra" ? "astra" : null));
     if (rx && !new RegExp(rx, "i").test(text))
       problems.push("model claim no longer found in the repository");
   }

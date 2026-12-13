@@ -1,6 +1,6 @@
 # Deployment status and zero-cost path
 
-The tested release is a single-computer application. No public project, hosted database, domain, API credits, ads or paid upgrades were created. Do not upload the SQLite server directly to ephemeral functions. It refuses production mode. There is no live hosted URL.
+The [public beta](https://shaychen817.github.io/runbit/) runs on GitHub Pages with GitHub Issues for public interactions. See [PUBLIC_BETA.md](PUBLIC_BETA.md) for what is live. The following notes describe the separate private-account service. Its SQLite runtime is local only. Do not deploy it to ephemeral functions.
 
 ## Local authentication
 

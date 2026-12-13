@@ -1,8 +1,14 @@
 # Runbit
 
-**New models. New creations.** Browse model releases, open real AI-built projects, copy public prompts and discuss experiments. The seed has **no sample projects, users, votes or comments**. It links 73 real public projects across eleven verified model releases (GPT-6.3, 6.2 and 6 Astra, Claude Fable 5.2 and 5, Claude Opus 5.5, Claude Sonnet 5.5, Gemini 4 Neon and Argon), each crediting its creator, showing where the model attribution comes from, the license GitHub reports, and the creator's own screenshot at a pinned commit. Runbit hosts or copies none of it (see `db/catalog.mjs`, `db/catalog-more.mjs`; re-check with `npm run verify:catalog`).
+**New models. New creations.** [Browse Runbit](https://shaychen817.github.io/runbit/) · [Blind pick](https://shaychen817.github.io/runbit/#/compare) · [Founding 100](https://shaychen817.github.io/runbit/#/founders)
 
-**Read-only preview:** https://shaychen817.github.io/runbit/ (accounts and posting need the full server below).
+The launch catalog contains 132 linked projects outside the lab and 1,676 individual HTML studies from 17 [MiaAI-Lab](https://github.com/MiaAI-Lab) galleries. Each study has its own HTML file, prompt, screenshot and link. A study counts as one work. The entire lab has one publisher. See [build statistics](https://shaychen817.github.io/runbit/stats.json) for the deployed counts. Links and authorship evidence do not certify every demo or grant reuse rights.
+
+### Publish a creation
+
+Run `npx skills add ShayChen817/runbit --skill runbit-share` in your project and ask **Publish this project to Runbit.** The agent prepares a local draft and asks before sending the reviewed text to a public GitHub issue. You can also use Submit on the website. Catalog inclusion requires moderator review. Read [the public beta guide](docs/PUBLIC_BETA.md).
+
+[![Runbit](https://shaychen817.github.io/runbit/badges/project.svg)](https://shaychen817.github.io/runbit/)
 
 ## Start
 
@@ -10,7 +16,7 @@ Install Node.js 24. From this folder, run `npm start` or `node server.mjs`, then
 
 Use **Sign in → Create local account**. The first registered account administers this private instance. Do not expose this mode publicly. A project starts in **Submit → Share a creation → Save private draft & preview**. Select **Publish now** to release it within this local database. A second browser profile can see public creations. Files persist under `.local`. For optional GitHub OAuth use `node --env-file=.env server.mjs` after reading [deployment notes](docs/DEPLOYMENT.md).
 
-The standalone **Runbit.html** is a read-only preview of the same catalog (cover images load from the creators' repositories). Accounts, sharing, the CLI, persistence and community writes use the full server. `node scripts/pages.mjs` turns it into a GitHub Pages site (`.github/workflows/pages.yml`).
+The standalone **Runbit.html** is a read-only preview of the same catalog (cover images load from the creators' repositories). The public site uses GitHub Issues for public threads and submissions. Accounts, private drafts and voting are available in the local server. `node scripts/pages.mjs` turns it into a GitHub Pages site (`.github/workflows/pages.yml`).
 
 ## Development
 

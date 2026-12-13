@@ -82,6 +82,42 @@ export function scene(el, id, wide = false) {
           if (pal[p]) dot(x + u * s, y + v * s, s, pal[p]);
         }),
       );
+  if (id.endsWith(":earthtojake25d")) {
+    sky("#1c1b4b", "#a04670", "#ff9660", "#ffce70");
+    stars(66);
+    const x = i(w * 0.61);
+    disc(x, 55, 26, "#ffdf95");
+    for (let j = 0; j < 12; j++)
+      cloud(R(w), R(54) + 10, R(26) + 5, "#fa8d7955");
+    for (let layer = 0; layer < 3; layer++) {
+      const color = ["#9d5068", "#4d3e64", "#1e2144"][layer];
+      for (let u = -6; u < w; ) {
+        const width = i(8 + layer * 6 + R(15)),
+          y = i(46 + layer * 13 + R(38));
+        r(u, y, width, 140 - y, color);
+        r(u + 3, y - 3, width - 6, 4, color);
+        if (R() < 0.25) r(u + 5, y - 12, 1, 13, color);
+        for (let a = u + 2; a < u + width - 2; a += 4)
+          for (let b = y + 4; b < 135; b += 6)
+            if (R() < 0.48) r(a, b, 2, 3, layer === 2 ? "#ef9079" : "#f2a177");
+        u += width + 1;
+      }
+    }
+    for (const [u, y] of [
+      [x - 42, 37],
+      [x + 61, 24],
+      [x + 80, 48],
+    ]) {
+      r(u - 7, y, 14, 106, "#181b35");
+      r(u - 5, y - 6, 10, 9, "#181b35");
+      r(u - 2, y - 13, 4, 8, "#181b35");
+      r(u, y - 24, 1, 12, "#181b35");
+      for (let v = y + 2; v < 120; v += 5) r(u - 5, v, 3, 2, "#fdb581");
+    }
+    for (let u = 0; u < w; u++)
+      dot(u, 130 - 19 * Math.pow((u - w / 2) / (w / 2), 2), 4, "#12142d");
+    return el;
+  }
   if (id === "ember" || id === "forest") {
     let x = i(w * 0.685),
       night = id === "forest";
@@ -378,7 +414,7 @@ export function scene(el, id, wide = false) {
       const labels = ["#bbf665", "#ffca66", "#73b0ff", "#ed7af6", "#4ffcd0"];
       sky(...skies[h % skies.length]);
       stars(50);
-      const ink = labels[(h >> 3) % labels.length];
+      const ink = labels[(h >>> 3) % labels.length];
       // Wide (hero) covers keep the cartridge clear of the title on the left.
       const x = wide ? i(w * 0.74) - 30 : i(w / 2) - 30;
       if (!/^(Games|)$/.test(cat)) {

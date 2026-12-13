@@ -482,6 +482,8 @@ const files = {
   "/play.js": "text/javascript",
   "/ui.js": "text/javascript",
   "/briefs.js": "text/javascript",
+  "/founders.js": "text/javascript",
+  "/community.js": "text/javascript",
   "/logos.js": "text/javascript",
   "/style.css": "text/css",
   "/icon.svg": "image/svg+xml",
