@@ -13,7 +13,8 @@
     "qa": "node tests/browser.mjs",
     "report": "node skills/runbit-share/run.mjs",
     "build": "node scripts/check.mjs",
-    "seed": "node server.mjs --seed"
+    "seed": "node server.mjs --seed",
+    "verify:catalog": "node scripts/verify-catalog.mjs"
   },
   "devDependencies": {
     "playwright": "1.64.1",

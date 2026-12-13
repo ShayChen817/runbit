@@ -361,6 +361,23 @@ export function scene(el, id, wide = false) {
       r(x + 35, 86, 20, 3, "#653442");
       for (let j = 0; j < 23; j++)
         dot(x + 44 + Math.sin(j / 3) * 2, 79 - j, 2, "#fff9cb");
+    } else if (id === "cart") {
+      // Linked GitHub project: an original pixel cartridge with an exit arrow.
+      sky("#151a33", "#2a2457", "#4a2f5e");
+      stars(50);
+      const x = i(w / 2) - 30;
+      r(x - 4, 26, 68, 82, "#0b0d18");
+      r(x, 22, 60, 82, "#7a7f99");
+      r(x + 4, 26, 52, 8, "#5b6079");
+      r(x + 6, 40, 48, 34, "#bbf665");
+      r(x + 10, 44, 40, 26, "#263325");
+      for (let j = 0; j < 6; j++) r(x + 8 + j * 8, 92, 4, 12, "#ffca66");
+      const ax = x + 22,
+        ay = 49;
+      for (let j = 0; j < 14; j++) dot(ax + j, ay + 14 - j, 2, "#bbf665");
+      r(ax + 6, ay, 10, 2, "#bbf665");
+      r(ax + 14, ay, 2, 10, "#bbf665");
+      for (let u = 0; u < w; u += 6) r(u, 118 + ((u / 6) % 2) * 2, 4, 2, "#3b3f63");
     } else {
       stars(60);
       for (let j = 0; j < 24; j++)

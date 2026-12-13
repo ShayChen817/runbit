@@ -1292,3 +1292,90 @@ details {
   overflow: hidden;
   clip-path: inset(50%);
 }
+/* Build facts: stepped pixel table, readable sans text. */
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0;
+  margin: 12px 0 6px;
+  border: 2px solid var(--line);
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+.facts dt,
+.facts dd {
+  margin: 0;
+  padding: 6px 10px;
+  border-bottom: 2px solid var(--line);
+}
+.facts dt {
+  color: var(--muted);
+  font-size: 13px;
+  border-right: 2px solid var(--line);
+}
+.facts dd small {
+  color: var(--muted);
+  margin-left: 6px;
+  font-size: 12px;
+}
+.facts dt:nth-last-of-type(1),
+.facts dd:nth-last-of-type(1) {
+  border-bottom: 0;
+}
+fieldset.fields {
+  border: 2px dashed var(--line);
+  padding: 10px 12px;
+  margin: 12px 0;
+}
+fieldset.fields legend {
+  padding: 0 6px;
+  color: var(--gold);
+  font-weight: 700;
+}
+.check.field {
+  align-items: flex-start;
+}
+.check.field code {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  word-break: break-all;
+}
+/* Linked community work (not hosted by Runbit). */
+.badge {
+  display: inline-block;
+  padding: 1px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 2px solid currentColor;
+  box-shadow: 2px 2px 0 var(--shadow);
+  line-height: 1.4;
+}
+.badge.ext {
+  color: var(--gold);
+}
+.badge.sample {
+  color: var(--muted);
+}
+.badge.oss {
+  color: var(--accent);
+}
+@media (max-width: 520px) {
+  .facts {
+    grid-template-columns: 1fr;
+  }
+  .facts dt {
+    border-right: 0;
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+}
+.notice {
+  border: 2px solid var(--gold);
+  background: var(--hover);
+  padding: 10px 12px;
+  margin: 8px 0;
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+.notice .badge {
+  margin-right: 6px;
+}

@@ -57,6 +57,16 @@ const date = (n) =>
   });
 const person = (n) =>
   n ? A("/u/" + n, avatar(n) + e(n), "person") : "[deleted]";
+// Credit line. Linked GitHub work credits the real creator and is labeled as
+// not hosted here. Built-in fixtures are labeled as samples everywhere.
+const who = (p) =>
+  p.external
+    ? ext("https://github.com/" + p.creator, "@" + e(p.creator), "person") +
+      '<span class="badge ext" title="Public GitHub project, linked not hosted">GitHub link</span>'
+    : person(p.owner) +
+      (p.fixture
+        ? '<span class="badge sample" title="Illustrative built-in example, not community data">Sample</span>'
+        : "");
 const model = (id) => db.models.find((m) => m.id === id);
 const path = (p) =>
   p.state === "draft" ? "/drafts/" + p.id : "/" + p.kind + "s/" + p.id;
@@ -95,7 +105,7 @@ const cover = (p, wide = false) =>
   p.images?.length
     ? '<img alt="" src="/media/' + p.images[0] + '">'
     : '<canvas aria-hidden="true" data-art="' +
-      e(p.art || "beats") +
+      e(p.art || (p.external ? "cart" : "beats")) +
       '" ' +
       (wide ? "data-wide" : "") +
       "></canvas>";
@@ -114,13 +124,13 @@ const comments = (p) => A(path(p) + "#comments", I("chat") + count(p), "muted");
 const card = (p) => `<article class="card">
 ${A(path(p), cover(p) + '<span class="tag">' + e(p.category) + "</span>", "cover")}
 <div class="inside"><div class="row"><h3>${A(path(p), e(p.title))}</h3>${launch(p)}</div>
-<div class="meta">${person(p.owner)}<span>·</span>${chip(p)}</div>
+<div class="meta">${who(p)}<span>·</span>${chip(p)}</div>
 <div class="meta stats">${vote(p)}${comments(p)}<span class="push"></span>${p.prompt ? A(path(p) + "#prompt-" + p.id, I("code") + "<span class=sr>View prompt</span>", "prompticon") : ""}${p.repo ? ext(p.repo, "GitHub") : ""}${save(p)}</div></div></article>`;
 function compact(p) {
   if (p.state === "draft")
     return `<article class="compact"><div class="grow"><h3>${A(path(p), e(p.title))}</h3><div class="meta">Private · ${e(p.kind)} · ${date(p.created)}</div></div>${B("edit", "Edit", "btn", p.id)}${B("delete", "Delete", "", p.id)}</article>`;
   return `<article class="compact">${vote(p)}${p.kind === "project" ? A(path(p), cover(p) + "<span class=sr>" + e(p.title) + "</span>", "thumb") : ""}<div class="grow"><h3>${A(path(p), e(p.title))}</h3>
-<div class="meta">${person(p.owner)} ${p.model ? chip(p) : ""} ${date(p.created)} ${comments(p)}</div></div>${launch(p)}${save(p)}</article>`;
+<div class="meta">${who(p)} ${p.model ? chip(p) : ""} ${date(p.created)} ${comments(p)}</div></div>${launch(p)}${save(p)}</article>`;
 }
 function draw(root = document) {
   root
@@ -219,7 +229,7 @@ function hero() {
   return p
     ? `<section class="hero">${cover(p, true)}<div class="heroText"><small>${I("star")} Featured creation</small>
 <h1>${A(path(p), p.fixture ? pixel(p.title) : e(p.title))}</h1>
-<div class="meta">${person(p.owner)} · ${chip(p)}</div>
+<div class="meta">${who(p)} · ${chip(p)}</div>
 <div class="actions">${launch(p, true)}${A(path(p), "View project", "btn translucent")}</div></div>
 <div class="slides">${collection.map((f, n) => B("slide", "", p.id === f.id ? "current" : "", n, "Show " + f.title)).join("")}</div>
 <div class="arrows">${B("prev", I("left"), "", "", "Previous creation")}${B("next", I("right"), "", "", "Next creation")}</div></section>`
@@ -293,7 +303,7 @@ ${active ? B("clear", "Clear filters ×", "on") : ""}
   }</div>${arr.length > page * 12 ? B("more", "Show more", "btn") : ""}</section>`;
 }
 function promptCard(p) {
-  return `<section id="prompt-${p.id}" class="panel"><div class="row"><h3>${A(path(p), e(p.title))}</h3>${B("copy", I("copy") + "Copy prompt", "btn", p.id)}</div><div class="meta">${person(p.owner)} ${chip(p)} · ${p.fixture ? "Sample" : p.state === "draft" ? "Draft" : "Creator-approved"}</div><pre>${e(p.prompt)}</pre>${B("remix", "Use in a creation", "on", p.id)}</section>`;
+  return `<section id="prompt-${p.id}" class="panel"><div class="row"><h3>${A(path(p), e(p.title))}</h3>${B("copy", I("copy") + "Copy prompt", "btn", p.id)}</div><div class="meta">${who(p)} ${chip(p)} · ${p.fixture ? "Sample" : p.state === "draft" ? "Draft" : "Creator-approved"}</div><pre>${e(p.prompt)}</pre>${B("remix", "Use in a creation", "on", p.id)}</section>`;
 }
 
 function thread(p) {
@@ -321,8 +331,8 @@ function detail(p) {
   let draft = p.state === "draft",
     mine = user?.name === p.owner;
   return `<div class="narrow stack">${draft ? '<div class="panel row"><b>Private draft preview</b>' + B("publish", "Publish now", "btn primary", p.id) + "</div>" : ""}
-<section class="panel stack"><div class="meta">${person(p.owner)} · ${chip(p)} · ${date(p.created)} ${p.fixture ? "· Sample project" : ""}</div>
-<h1>${e(p.title)}</h1>${p.art || p.images?.length ? '<div class="showcase">' + cover(p, true) + "</div>" : ""}
+<section class="panel stack"><div class="meta">${who(p)} · ${chip(p)} · ${date(p.created)}</div>${p.external ? linkedNotice(p) : ""}${p.fixture ? '<p class="notice">Sample project built into this demo. The creator name, model attribution and prompt are illustrative, not real community data.</p>' : ""}
+<h1>${e(p.title)}</h1>${p.art || p.external || p.images?.length ? '<div class="showcase">' + cover(p, true) + "</div>" : ""}
 ${(p.images || [])
   .slice(1)
   .map((k) => '<img alt="Additional screenshot" src="/media/' + k + '">')
@@ -331,8 +341,8 @@ ${(p.images || [])
 <div class="actions wrap">${launch(p, true)}${p.repo ? ext(p.repo, "GitHub", "btn") : ""}${p.prompt ? B("copy", I("copy") + "Copy prompt", "btn", p.id) : ""}
 ${draft ? "" : vote(p) + save(p) + B("share", "Share", "btn", p.id) + B("flag", "Report", "", p.id)}
 ${mine ? B("edit", "Edit", "btn", p.id) + B("delete", "Delete", "", p.id) : ""}${user?.admin && !draft && p.kind === "project" ? B("feature", p.featured ? "Unfeature" : "Feature", "", p.id) : ""}</div>
-${p.demo ? "<small>External demo · Third-party site</small>" : ""}
-${p.kind === "project" ? '<details id="build"><summary>Build details</summary><pre>' + e(JSON.stringify({ category: p.category, model: modelname(p), agent: p.agent || undefined, usage: p.usage, elapsed_seconds: p.elapsed, source: p.fixture ? "Synthetic fixture" : p.provenance || "Creator supplied" }, null, 2)) + "</pre></details>" : ""}</section>
+${p.demo ? "<small>External demo · Third-party site · opens in a new tab without Runbit cookies</small>" : ""}
+${p.kind === "project" ? buildDetails(p) : ""}</section>
 ${p.prompt ? promptCard(p) : ""}${draft ? "" : thread(p)}
 ${
   !draft && p.kind === "project"
@@ -360,7 +370,120 @@ ${input("Title", "title", p.title, "text", 'required maxlength="90"')}${input("D
 ${select("category", kinds, p.category, "Category")}${select("model", [["", "Unknown / unlisted"], ...db.models.map((m) => [m.id, m.name])], p.model, "Model release")}
 ${p.reportedModel ? input("Reported model", "reportedModel", p.reportedModel) : ""}
 ${kind === "project" ? input("Agent", "agent", p.agent) + input("Public prompt", "prompt", p.prompt, "area") + input("Public GitHub repository", "repo", p.repo, "url") + input("External demo · HTTPS", "demo", p.demo, "url") + input("Screenshots · up to five", "shots", "", "file", 'accept="image/png,image/webp,image/jpeg" multiple') + (p.images || []).map((k, j) => B("unimage", "Remove image " + (j + 1), "", k)).join("") : ""}
+${reportFields(p)}
 ${send(p.state === "public" ? "Update public post" : "Save private draft & preview")}</form>`,
+  );
+}
+// Field-level review of imported measurements. Ticked fields are deleted on
+// the server and are never re-sent or restored by later edits.
+const REPORT_FIELDS = [
+  ["usage", "Token usage"],
+  ["elapsed", "Elapsed seconds"],
+  ["models", "Reported models"],
+  ["cost", "Cost"],
+  ["agentVersion", "Agent version"],
+  ["sources", "Field sources"],
+  ["provenance", "Measurement origin"],
+];
+function reportFields(p) {
+  const rows = REPORT_FIELDS.filter(([k]) => p[k] != null);
+  if (!rows.length) return "";
+  return (
+    '<fieldset class="fields"><legend>Imported report fields</legend><p class="meta">Tick a field to remove it from this post. Removed fields are deleted from the draft and are not uploaded again.</p>' +
+    rows
+      .map(
+        ([k, label]) =>
+          '<label class="check field"><input type="checkbox" name="drop:' +
+          k +
+          '"><span><b>' +
+          e(label) +
+          "</b> · " +
+          e(fieldSource(p, k)) +
+          "<code>" +
+          e(JSON.stringify(p[k])) +
+          "</code></span></label>",
+      )
+      .join("") +
+    "</fieldset>"
+  );
+}
+const SOURCE_LABEL = {
+  "session-log": "Session log",
+  "user-reported": "Creator reported",
+  "provider-billing": "Provider billing record",
+  "git": "Git metadata",
+  "local-command": "Local command output",
+  "agent-inferred": "Agent inferred",
+  estimate: "Calculated estimate",
+  unavailable: "Unavailable",
+};
+const fieldSource = (p, k) =>
+  SOURCE_LABEL[p.sources?.[k] || p.provenance] || "Creator supplied";
+function linkedNotice(p) {
+  const lic = p.license
+    ? '<span class="badge oss">' + e(p.license) + "</span> Open-source license detected by GitHub"
+    : '<span class="badge sample">No license</span> Source is public but no license file was found, so it is not open source. Ask the creator before reusing code.';
+  return (
+    '<div class="notice stack"><b>Linked GitHub project · not hosted by Runbit</b><span>Creator\'s statement: ' +
+    e(p.claim) +
+    ". Runbit has not verified the model or agent independently.</span><span>" +
+    lic +
+    "</span><span class=meta>Checked " +
+    e(p.checked) +
+    " at commit " +
+    ext(p.repo + "/tree/" + p.commit, "<code>" + e(p.commit) + "</code>") +
+    (p.promptsUrl ? " · " + ext(p.promptsUrl, "Prompts in the repository") : "") +
+    "</span></div>"
+  );
+}
+// Unknown values stay "Unknown", never zero. Every row names its origin.
+function buildDetails(p) {
+  const fmt = (v) =>
+    v == null || v === ""
+      ? "Unknown"
+      : typeof v === "number"
+        ? v.toLocaleString("en-US")
+        : e(String(v));
+  const u = p.usage || {};
+  const origin = (k) =>
+    p.fixture
+      ? "Synthetic fixture"
+      : p.external
+        ? "Creator's public README"
+        : fieldSource(p, k);
+  const cost = p.cost
+    ? {
+        billed: "Actual billed",
+        estimate: "Estimated API-equivalent",
+        subscription: "Subscription usage · no per-project charge",
+        unknown: "Unknown",
+      }[p.cost.kind] +
+      (p.cost.amount != null ? " · " + p.cost.currency + " " + p.cost.amount : "") +
+      (p.cost.note ? " · " + p.cost.note : "")
+    : null;
+  const rows = [
+    ["Category", p.category, "Creator"],
+    ["Model", modelname(p), p.external ? origin("model") : p.model ? "Release registry" : origin("reportedModel")],
+    ["Reported models", p.models?.join(", "), origin("models")],
+    ["Agent", [p.agent, p.agentVersion].filter(Boolean).join(" "), origin("agent")],
+    ["Input tokens", u.input, origin("usage")],
+    ["Output tokens", u.output, origin("usage")],
+    ["Cached tokens", u.cached, origin("usage")],
+    ["Reasoning tokens", u.reasoning, origin("usage")],
+    ["Total tokens", u.total, origin("usage")],
+    ["Elapsed time", p.elapsed != null ? Math.round(p.elapsed / 60) + " min (includes pauses)" : null, origin("elapsed")],
+    ["Cost", cost, origin("cost")],
+    ["License", p.license, p.external ? "GitHub license API" : "Creator"],
+  ];
+  return (
+    '<details id="build"><summary>Build details</summary><dl class="facts">' +
+    rows
+      .map(
+        ([k, v, src]) =>
+          "<dt>" + k + "</dt><dd>" + fmt(v) + (v == null || v === "" ? "" : " <small>" + e(src) + "</small>") + "</dd>",
+      )
+      .join("") +
+    "</dl><p class=meta>Locally collected logs are not independently verified. Estimates are never charges.</p></details>"
   );
 }
 function submit(m) {
@@ -837,6 +960,10 @@ document.addEventListener("submit", async (ev) => {
     let raw = Object.fromEntries(new FormData(form)),
       files = [...(form.shots?.files || [])];
     delete raw.shots;
+    const drop = Object.keys(raw)
+      .filter((k) => k.startsWith("drop:"))
+      .map((k) => k.slice(5));
+    for (const k of Object.keys(raw)) if (k.startsWith("drop:")) delete raw[k];
     if (f === "filter") {
       filters = raw;
       page = 1;
@@ -855,6 +982,7 @@ document.addEventListener("submit", async (ev) => {
     let out = await api(f, {
       ...raw,
       id,
+      drop: f === "save" ? drop : undefined,
       checked: !!raw.verified,
       report:
         f === "save" && !id && report

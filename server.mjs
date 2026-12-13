@@ -42,6 +42,17 @@ const parsed = ({ data, ...row }) => ({ ...JSON.parse(data), ...row });
 const published = (id) =>
   one("select * from posts where state='public' and id=?", id);
 const post = (id) => one("select * from posts where id=?", id);
+const DROPPABLE = [
+  "usage",
+  "elapsed",
+  "provenance",
+  "sources",
+  "models",
+  "cost",
+  "agentVersion",
+  "reportedModel",
+  "agent",
+];
 const mod = (u) => need(u?.admin, "Admin required", 403);
 function data(u) {
   const name = u?.name || "";
@@ -84,13 +95,14 @@ function action(path, b, u, session, req, res) {
     id = typeof b.id === "string" ? b.id : "",
     a = path.slice(8);
   if (a === "register" || a === "login") {
-    limit("login", 15);
+    limit("login", 120);
     const name = str(b.name, 24).toLowerCase(),
       pw = str(b.password, 128);
     need(
       /^[a-z0-9_]{3,24}$/.test(name) && pw.length >= 8,
       "Use 3–24 letters, numbers or underscores and a password of 8+ characters.",
     );
+    limit("login:" + name, 10);
     let row = one("select * from users where name=?", name);
     if (a === "register") {
       need(!name.startsWith("gh_"), "Reserved account prefix");
@@ -126,7 +138,7 @@ function action(path, b, u, session, req, res) {
     return { name };
   }
   if (a === "device") {
-    limit("create-device", 10);
+    limit("create-device", 30);
     const secret = uid(32),
       code = uid(6);
     run("delete from devices where expires<?", now);
@@ -140,11 +152,19 @@ function action(path, b, u, session, req, res) {
   }
   if (a === "exchange") {
     const key = hash(str(b.secret, 64));
-    limit("poll", 120);
+    limit("poll", 600);
+    limit("poll:" + key, 40);
     const d = one("select * from devices where hash=? and expires>?", key, now);
     need(d, "Code expired", 403);
     if (!d.owner) return { pending: true };
     run("delete from devices where hash=?", key);
+    run("delete from grants where expires<?", now);
+    // Keep at most three live draft grants per account. Older ones are revoked.
+    run(
+      "delete from grants where owner=? and hash not in (select hash from grants where owner=? order by expires desc limit 2)",
+      d.owner,
+      d.owner,
+    );
     const token = uid(32);
     run("insert into grants values(?,?,?)", hash(token), d.owner, now + 900000);
     return { token };
@@ -254,6 +274,11 @@ function action(path, b, u, session, req, res) {
         agent: p.agent,
         category: p.category,
       });
+    // Report-derived fields the creator removed in the preview are deleted and
+    // can never be restored by a later save of the same draft.
+    if (Array.isArray(b.drop))
+      for (const k of b.drop)
+        if (DROPPABLE.includes(k)) delete p[k];
     need(
       !sensitive(
         [
@@ -391,11 +416,16 @@ function action(path, b, u, session, req, res) {
       run("update posts set state='removed' where id=?", id);
       run("update comments set body='[removed]' where id=?", id);
     }
-    if (task === "suspend")
+    if (task === "suspend") {
       need(
         run("update users set suspended=1 where name=? and admin=0", id)
           .changes,
       );
+      // Suspension ends every live session, device request and draft grant.
+      run("delete from sessions where owner=?", id);
+      run("delete from grants where owner=?", id);
+      run("delete from devices where owner=?", id);
+    }
     run("delete from flags where target=?", id);
     run("insert into audit values(null,?,?,?,?)", me, task, id, now);
     return {};

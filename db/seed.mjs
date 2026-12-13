@@ -1,3 +1,4 @@
+import { seedCatalog } from "./catalog.mjs";
 export function seed(db) {
   const models = [
     [
@@ -38,6 +39,7 @@ export function seed(db) {
   ];
   for (const m of models)
     db.prepare("insert or ignore into models values(?,?,?,?,?,1)").run(...m);
+  seedCatalog(db);
   if (db.prepare("select 1 from users where name='arcade'").get()) return;
   const demos = [
     [
