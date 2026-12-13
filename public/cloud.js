@@ -133,6 +133,32 @@ const cloud = (() => {
       }
       return {};
     }
+    if (action === "upload") {
+      // Chrome may include an ICC profile. Send a single VP8 frame without metadata.
+      const bytes = Uint8Array.from(atob(payload.webp), (c) => c.charCodeAt(0));
+      const view = new DataView(bytes.buffer);
+      let frame;
+      for (let i = 12; i + 8 <= bytes.length; ) {
+        const size = view.getUint32(i + 4, true);
+        const end = i + 8 + size + (size % 2);
+        if (end > bytes.length) break;
+        if (view.getUint32(i, false) === 0x56503820)
+          frame = bytes.slice(i, end);
+        i = end;
+      }
+      if (!frame || frame.length > 1048564)
+        throw Error(
+          "Choose a smaller screenshot (1 MB maximum after compression).",
+        );
+      const out = new Uint8Array(frame.length + 12);
+      out.set(bytes.slice(0, 12));
+      out.set(frame, 12);
+      new DataView(out.buffer).setUint32(4, out.length - 8, true);
+      let raw = "";
+      for (let i = 0; i < out.length; i += 16384)
+        raw += String.fromCharCode(...out.subarray(i, i + 16384));
+      payload = { id: payload.id, webp: btoa(raw) };
+    }
     if (action === "save") {
       const { report, drop, ...form } = payload;
       if (sensitive(Object.values(form).join(" ")))
