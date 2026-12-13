@@ -97,6 +97,15 @@ try {
   await goto("/projects/ghedinburgh");
   await snap("detail");
   assert.match(await p.locator("main").innerText(), /Model not stated/);
+  // Model communities: tabs, sidebar and model-scoped thread starters.
+  await goto("/models/anthropic/fable");
+  assert.match(await p.locator(".handle").innerText(), /m\/claude-fable-5\.2/);
+  await click('.ctabs a[href$="/discussions"]');
+  await p.waitForSelector(".ctabs a.active >> text=Discussions");
+  assert((await p.locator('[data-a="ask"]').count()) >= 4);
+  await snap("community");
+  await goto("/models/anthropic/fable/nope");
+  assert.match(await p.locator("main").innerText(), /Page unavailable/);
   await p.context().grantPermissions(["clipboard-write", "clipboard-read"]);
   for (let url of [
     "/models/openai/astra",
@@ -233,6 +242,7 @@ try {
     "/models",
     "/discussions",
     "/projects/fbcinderwatch",
+    "/models/anthropic/fable/discussions",
   ]) {
     await goto(url);
     await p.evaluate(axeSource);

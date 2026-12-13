@@ -1687,3 +1687,164 @@ fieldset.fields legend {
 .card .inside > .row h3 {
   min-width: 0;
 }
+/* Model communities (m/...) */
+.cbanner {
+  position: relative;
+  min-height: 210px;
+  overflow: hidden;
+  background: linear-gradient(120deg, var(--tint), var(--panel));
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: flex-end;
+}
+.cbanner > img,
+.cbanner > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(1.1);
+}
+.cbanner .shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #0b0d14f2 10%, #0b0d1499 55%, #0b0d1433);
+}
+.cinfo {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  flex-wrap: wrap;
+  width: 100%;
+  padding: 18px 20px;
+  color: #f4f1e8;
+}
+.cinfo .provider {
+  width: 56px;
+  height: 56px;
+  font-size: 28px;
+}
+.cinfo h1 {
+  margin: 2px 0 4px;
+  font-size: clamp(26px, 4vw, 40px);
+}
+.cinfo .meta,
+.cinfo .meta a {
+  color: #d9d6cc;
+}
+.handle {
+  font-family: "Geist Mono", ui-monospace, monospace;
+  color: var(--accent);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+.ctabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 2px solid var(--line);
+  margin: 12px 0 16px;
+  overflow-x: auto;
+}
+.ctabs a {
+  padding: 10px 16px;
+  font-weight: 700;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  white-space: nowrap;
+}
+.ctabs a b {
+  font-size: 12px;
+  padding: 1px 6px;
+  background: var(--panel);
+  color: var(--text);
+}
+.ctabs a.active,
+.ctabs a:hover {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+.cgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px;
+  align-items: start;
+}
+.cmain {
+  min-width: 0;
+}
+.cside {
+  position: sticky;
+  top: 90px;
+}
+.cside h2 {
+  font-size: 17px;
+  margin: 0;
+}
+.rules {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+.sib,
+.comm {
+  justify-content: flex-start !important;
+  gap: 10px;
+  padding: 6px 4px;
+  font-size: 14px;
+}
+.sib .provider,
+.comm .provider {
+  width: 24px;
+  height: 24px;
+  font-size: 13px;
+}
+.comm {
+  width: 100%;
+  font-family: "Geist Mono", ui-monospace, monospace;
+  font-size: 13px;
+  color: var(--muted);
+}
+.comm.active,
+.comm:hover {
+  color: var(--accent);
+}
+.comm.more {
+  font-family: inherit;
+  color: var(--accent);
+}
+@media (max-width: 1100px) {
+  .cgrid {
+    grid-template-columns: 1fr;
+  }
+  .cside {
+    position: static;
+  }
+}
+.rail {
+  overflow-y: auto;
+}
+.cinfo .provider {
+  background: #0b0d14cc;
+  flex: none;
+}
+.cmain .gallery {
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+}
+.handle {
+  text-transform: none;
+}
+.comm span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.comm {
+  flex-wrap: nowrap;
+  font-size: 12px;
+}

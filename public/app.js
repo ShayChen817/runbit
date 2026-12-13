@@ -229,7 +229,18 @@ function shell() {
     `<div class="top">${A("/", '<img src="/icon.svg" alt="">' + pixel(brand), "brand")}
 <form data-form="search" class="search">${I("search")}<input type="search" aria-label="Search Runbit" placeholder="Search creations, models, creators…" value="${e(q)}"><kbd>/</kbd></form>
 <div class="actions">${B("theme", I(document.body.classList.contains("light") ? "moon" : "sun"), "", "", "Toggle theme")}${B("submit", I("plus") + "Submit", "btn primary")}${user ? B("account", avatar(user.name), "account", "", "Your account") : B("login", I("user") + "<span>Sign in</span>", "signin", "", "Sign in")}</div></div>
-<nav class="rail">${nav}<hr><small>Library</small>${linkNav("/bookmarks", "save", "Bookmarks")}${linkNav("/drafts", "list", "My drafts")}${linkNav("/skill", "chip", "Install skill")}${user?.admin ? linkNav("/admin", "filter", "Admin") : ""}
+<nav class="rail">${nav}<hr><small>Communities</small>${db.models
+      .slice(0, 6)
+      .map((m) =>
+        A(
+          route(m),
+          provider(m) + "<span>" + e(m.name) + "</span>",
+          "comm" + (routeState.pathname.startsWith(route(m)) ? " active" : ""),
+        ),
+      )
+      .join(
+        "",
+      )}${A("/models", "All model communities", "comm more")}<hr><small>Library</small>${linkNav("/bookmarks", "save", "Bookmarks")}${linkNav("/drafts", "list", "My drafts")}${linkNav("/skill", "chip", "Install skill")}${user?.admin ? linkNav("/admin", "filter", "Admin") : ""}
 <div class="railfoot">${A("/about", "About Runbit")}${A("/policy", "Community rules")}<span>${fixtures ? "Read-only preview" : "Open source · AGPL"}</span></div></nav>
 <nav class="mobile">${linkNav("/", "home", "Home")}${linkNav("/models", "box", "Drops")}${B("submit", I("plus") + "Submit")}${linkNav("/discussions", "chat", "Discuss")}${B("menu", I("list") + "More")}</nav>`;
   $("footer").innerHTML =
@@ -272,6 +283,47 @@ const STARTERS = [
 ];
 function starters() {
   return `<section class="panel stack"><div class="row bar"><h2>${I("chat")}Conversation starters</h2><span class="meta">Questions to start your own thread. They are not posts.</span></div><div class="chips">${STARTERS.map(([m, t], n) => B("topic", e(t), "btn chip", n)).join("")}</div></section>`;
+}
+// Each model release is a community, like a subreddit: m/<name>.
+const handle = (m) => "m/" + m.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-");
+function community(m, tab, projects, talk) {
+  const items = projects.filter((p) => p.model === m.id),
+    threads = talk.filter((p) => p.model === m.id),
+    prompts = items.filter((p) => p.prompt),
+    playableN = items.filter(playable).length,
+    banner = items.find((p) => p.image || p.images?.length),
+    siblings = db.models.filter(
+      (x) => x.provider === m.provider && x.id !== m.id,
+    ),
+    tabs = [
+      ["creations", "Creations", items.length, ""],
+      ["discussions", "Discussions", threads.length, "/discussions"],
+      ["prompts", "Prompts", prompts.length, "/prompts"],
+    ],
+    asks = [
+      "What did you build with " + m.name + "?",
+      "Where does " + m.name + " still struggle?",
+      m.name + " vs the previous release: what changed for you?",
+      "Share the " + m.name + " prompt that worked best",
+    ];
+  const body =
+    tab === "discussions"
+      ? `<section class="panel stack"><div class="row bar"><h2>${I("chat")}Start a thread in ${e(handle(m))}</h2>${B("discuss", I("plus") + "New discussion", "btn primary", m.id)}</div><div class="chips">${asks.map((t) => B("ask", e(t), "btn chip", m.id)).join("")}</div></section>${feed(threads, "Threads", "discussion")}`
+      : tab === "prompts"
+        ? prompts.map(promptCard).join("") ||
+          `<p class="panel">No public prompts on ${e(handle(m))} yet. Prompts appear when creators publish them with a creation.</p>`
+        : feed(items, "Creations");
+  return `<section class="community">
+<div class="cbanner">${banner ? cover(banner, true) : ""}<div class="shade"></div>
+<div class="cinfo">${provider(m)}<div class="grow"><small class="handle">${e(handle(m))}</small><h1>${e(m.name)}</h1><div class="meta">${e(m.provider)} · released ${date(m.day)} · ${ext(m.url, "Official announcement")}</div></div>
+<div class="actions">${B("submit", I("plus") + "Share a creation", "btn primary", m.id)}${B("discuss", I("chat") + "Discuss", "btn", m.id)}</div></div></div>
+<nav class="ctabs" aria-label="${e(handle(m))} sections">${tabs.map(([k, label, n, suffix]) => A(route(m) + suffix, label + " <b>" + n + "</b>", tab === k ? "active" : "")).join("")}</nav>
+<div class="cgrid"><div class="cmain">${body}</div>
+<aside class="cside stack"><section class="panel stack"><h2>About ${e(handle(m))}</h2><p>A community for everything people build with ${e(m.name)} from ${e(m.provider)}. Post what you made, how you prompted it and where the model surprised you.</p>
+<dl class="facts"><div><dt>Creations</dt><dd>${items.length}</dd></div><div><dt>Playable now</dt><dd>${playableN}</dd></div><div><dt>Threads</dt><dd>${threads.length}</dd></div><div><dt>Released</dt><dd>${e(m.day)}</dd></div></dl>
+${ext(m.url, "Read the official announcement")}</section>
+<section class="panel stack"><h2>Community rules</h2><ol class="rules"><li>Credit the model only as the creator states it.</li><li>Link to work you made or that its creator shared.</li><li>Criticism of models and providers is welcome. Be kind to people.</li><li>No fake votes, no spam, no private data.</li></ol>${A("/policy", "Full rules")}</section>
+${siblings.length ? `<section class="panel stack"><h2>Other ${e(m.provider)} releases</h2>${siblings.map((x) => A(route(x), provider(x) + "<span>" + e(handle(x)) + "</span>", "sib")).join("")}</section>` : ""}</aside></div></section>`;
 }
 function drops(models = db.models) {
   return models
@@ -680,7 +732,7 @@ function admin() {
 }
 function content() {
   const pathname = routeState.pathname,
-    [section, id, version] = pathname.split("/").slice(1);
+    [section, id, version, tab] = pathname.split("/").slice(1);
   const posts = db.posts.filter((p) => p.state === "public"),
     projects = posts.filter((p) => p.kind === "project"),
     talk = posts.filter((p) => p.kind === "discussion");
@@ -691,13 +743,9 @@ function content() {
     if (!id)
       return `<div class="stack"><div class="row bar"><h1>${I("bolt")}Model drops</h1><span class="meta">Every release with an official source. Covers are real work linked from creators.</span></div>${dropGrid()}</div>`;
     const m = model(version);
-    if (!m) return missing;
-    const items = projects.filter((p) => p.model === m.id),
-      threads = talk.filter((p) => p.model === m.id);
-    return `<div class="panel stack"><h1>${provider(m)} ${e(m.name)}</h1><div class="meta">${e(m.provider)} · ${m.day} · ${ext(m.url, "Official announcement")}</div><div class="actions wrap">${B("submit", "What did you build with this model?", "btn primary", m.id)}${B("discuss", "Start a discussion", "btn", m.id)}</div></div>${feed(items, "Creations")}<h2>Discussions (${threads.length})</h2>${threads.map(compact).join("") || "<p>Be the first to start a discussion.</p>"}<h2>Public prompts</h2>${items
-      .filter((p) => p.prompt)
-      .map(promptCard)
-      .join("")}`;
+    if (!m || (tab && !["discussions", "prompts"].includes(tab)))
+      return missing;
+    return community(m, tab || "creations", projects, talk);
   }
   if (
     (section === "drafts" && !user) ||
@@ -720,6 +768,7 @@ function content() {
   if (section === "discussions" && !id)
     return (
       `<div class="row bar"><h1>${I("chat")}Discussions</h1>${B("discuss", "Start a discussion", "btn primary")}</div>` +
+      `<nav class="chips" aria-label="Model communities">${db.models.map((m) => A(route(m) + "/discussions", provider(m) + e(handle(m)), "btn chip")).join("")}</nav>` +
       starters() +
       feed(talk, "Latest threads", "discussion")
     );
@@ -1007,6 +1056,13 @@ document.addEventListener("click", async (ev) => {
       return login();
     }
     if (act === "submit") return submit(id);
+    if (act === "ask") {
+      if (!user) return login();
+      return edit(
+        { title: ev.target.closest("button").textContent.trim(), model: id },
+        "discussion",
+      );
+    }
     if (act === "topic") {
       if (!user) return login();
       const [m, t] = STARTERS[Number(id)] || ["", ""];
