@@ -1639,3 +1639,51 @@ fieldset.fields legend {
   align-items: stretch;
   justify-content: flex-start;
 }
+/* One click from a card to the creator's playable demo */
+.cover.playable {
+  position: relative;
+}
+.cover.playable .go {
+  position: absolute;
+  inset: auto 10px 10px auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-weight: 800;
+  font-size: 14px;
+  color: #17210b;
+  background: var(--accent);
+  box-shadow: 0 3px 0 #0006;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.12s steps(2),
+    transform 0.12s steps(2);
+}
+.cover.playable:hover .go,
+.cover.playable:focus-visible .go {
+  opacity: 1;
+  transform: none;
+}
+.cover.playable:hover img {
+  filter: brightness(1.1);
+}
+@media (hover: none) {
+  .cover.playable .go {
+    opacity: 1;
+    transform: none;
+  }
+}
+.cover.playable > .go {
+  width: auto;
+  height: auto;
+}
+.card .inside > .row > a.btn,
+.card .inside > .row > button.btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.card .inside > .row h3 {
+  min-width: 0;
+}

@@ -92,6 +92,16 @@ const chip = (p) =>
       )
     : e(modelname(p));
 const playable = (p) => p.art || p.demo;
+// Linked work plays on the creator's own site, one click from any card.
+const PLAY_KINDS = [
+  "Games",
+  "3D Experiences",
+  "Simulations",
+  "Creative Coding",
+];
+const verb = (p) => (PLAY_KINDS.includes(p.category) ? "Play" : "Open");
+const playLink = (p, long = false, cls = "btn primary") =>
+  `<a class="${cls}" href="${e(p.demo)}" target="_blank" rel="noopener noreferrer">${I("play")}${long ? verb(p) + " now" : verb(p)}<span class="sr"> ${e(p.title)} on the creator's site, new tab</span> ↗</a>`;
 const launch = (p, long = false) =>
   p.art
     ? B(
@@ -102,7 +112,7 @@ const launch = (p, long = false) =>
         (long ? "Play now · " : "Play ") + p.title,
       )
     : p.demo
-      ? ext(p.demo, "Demo", "btn primary")
+      ? playLink(p, long)
       : "";
 const cover = (p, wide = false) =>
   p.images?.length
@@ -129,7 +139,15 @@ const vote = (p) =>
   `<span class="votes">${B("up", I("up"), p.mine === 1 ? "on" : "", p.id, "Upvote")}${p.score}${B("down", I("down"), p.mine === -1 ? "on" : "", p.id, "Downvote")}</span>`;
 const comments = (p) => A(path(p) + "#comments", I("chat") + count(p), "muted");
 const card = (p) => `<article class="card">
-${A(path(p), cover(p) + '<span class="tag">' + e(p.category) + "</span>", "cover")}
+${
+  p.demo && !p.art
+    ? `<a class="cover playable" href="${e(p.demo)}" target="_blank" rel="noopener noreferrer">${cover(p)}<span class="tag">${e(p.category)}</span><span class="go">${I("play")}${verb(p)} now ↗</span><span class="sr">${e(p.title)} on the creator's site, new tab</span></a>`
+    : A(
+        path(p),
+        cover(p) + '<span class="tag">' + e(p.category) + "</span>",
+        "cover",
+      )
+}
 <div class="inside"><div class="row"><h3>${A(path(p), e(p.title))}</h3>${launch(p)}</div>
 <div class="meta">${who(p)}<span>·</span>${chip(p)}</div>
 <div class="meta stats">${vote(p)}${comments(p)}<span class="push"></span>${p.prompt ? A(path(p) + "#prompt-" + p.id, I("code") + "<span class=sr>View prompt</span>", "prompticon") : ""}${p.repo ? ext(p.repo, "GitHub") : ""}${save(p)}</div></div></article>`;
@@ -341,8 +359,10 @@ function feed(posts, title = "Community arcade", mode = "project") {
       .join(" ")
       .toLowerCase()
       .includes(q.toLowerCase());
+  // Transparent hot rank: votes, comments, a small boost for anything you
+  // can play right away, decayed by age.
   const hot = (p) =>
-    (p.score + count(p) * 0.5 + 1) /
+    (p.score + count(p) * 0.5 + 1 + (playable(p) ? 1 : 0)) /
     (2 + Math.max(0, Date.now() - p.created) / 3600000) ** 1.5;
   let arr = posts.filter(
     (p) =>
@@ -366,7 +386,7 @@ function feed(posts, title = "Community arcade", mode = "project") {
     grid = mode === "project" && view === "grid";
   return `<section><div class="row bar"><h2>${I(mode === "discussion" ? "chat" : mode === "prompt" ? "code" : "game")}${e(title)}</h2>
 <div class="tabs">${["Hot", "New", "Top"].map((k, n) => B("sort", I(["hot", "bolt", "star"][n]) + k, sort === k ? "on" : "", k)).join("")}</div>
-<div class="actions push">${B("filter", I("filter") + "<span>Filters</span>", active ? "on" : "", "", "Filters")}${mode === "project" ? '<div class="view">' + B("grid", I("grid"), grid ? "on" : "", "", "Gallery view") + B("list", I("list"), !grid ? "on" : "", "", "Compact view") + "</div>" : ""}</div></div>
+<div class="actions push">${mode === "project" ? B("playonly", I("play") + "<span>Playable</span>", filters.playable ? "on" : "", "", "Show only playable creations") : ""}${B("filter", I("filter") + "<span>Filters</span>", active ? "on" : "", "", "Filters")}${mode === "project" ? '<div class="view">' + B("grid", I("grid"), grid ? "on" : "", "", "Gallery view") + B("list", I("list"), !grid ? "on" : "", "", "Compact view") + "</div>" : ""}</div></div>
 ${active ? B("clear", "Clear filters ×", "on") : ""}
 <div class="${grid ? "gallery" : "stack"}">${
     arr
@@ -930,6 +950,11 @@ document.addEventListener("click", async (ev) => {
       return render();
     }
     if (act === "filter") return filterPane();
+    if (act === "playonly") {
+      filters = { ...filters, playable: filters.playable ? "" : "on" };
+      page = 1;
+      return render();
+    }
     if (act === "clear") {
       filters = {};
       q = "";

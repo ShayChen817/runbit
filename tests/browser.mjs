@@ -82,6 +82,15 @@ try {
     await p.locator(".card img").count(),
     await p.locator(".card").count(),
   );
+  // One click from a card cover to the creator's playable demo.
+  const all = await p.locator(".card").count();
+  await act("playonly");
+  const playCovers = p.locator(".card a.cover.playable");
+  assert.equal(await p.locator(".card").count(), await playCovers.count());
+  assert((await playCovers.count()) > 0 && (await playCovers.count()) <= all);
+  assert.match(await playCovers.first().getAttribute("href"), /^https:\/\//);
+  assert.equal(await playCovers.first().getAttribute("target"), "_blank");
+  await act("playonly");
   // Real demos open on the creator's site, isolated from Runbit.
   for (const a of await p.locator('.card a[target="_blank"]').all())
     assert.equal(await a.getAttribute("rel"), "noopener noreferrer");
