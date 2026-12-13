@@ -133,6 +133,10 @@ export function markdown(s) {
         : x
             .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
             .replace(/`([^`]+)`/g, "<code>$1</code>")
+            .replace(
+              /https:\/\/playrunbit\.pages\.dev\/airtime\/(?=\s|$)/g,
+              '<a class="on" data-external href="https://playrunbit.pages.dev/airtime/">Play the six Airtime games ↗</a>',
+            )
             .replace(/@(\w+)/g, '<a href="/u/$1">@$1</a>'),
     )
     .join("");

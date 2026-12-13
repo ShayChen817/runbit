@@ -2,7 +2,7 @@
 
 **New models. New creations.** [Browse Runbit](https://playrunbit.pages.dev/) · [Blind pick](https://playrunbit.pages.dev/#/compare) · [Founding 100](https://playrunbit.pages.dev/#/founders)
 
-The launch catalog contains 132 linked projects outside the lab and 1,676 individual HTML studies from 17 [MiaAI-Lab](https://github.com/MiaAI-Lab) galleries. Each study has its own HTML file, prompt, screenshot and link. A study counts as one work. The entire lab has one publisher. See [build statistics](https://shaychen817.github.io/runbit/stats.json) for the deployed counts. Links and authorship evidence do not certify every demo or grant reuse rights.
+The launch catalog contains 137 linked projects outside the lab and 1,676 individual HTML studies from 17 [MiaAI-Lab](https://github.com/MiaAI-Lab) galleries. Each study has its own HTML file, prompt, screenshot and link. A study counts as one work. The entire lab has one publisher. See [build statistics](https://shaychen817.github.io/runbit/stats.json) for the deployed counts. Links and authorship evidence do not certify every demo or grant reuse rights.
 
 ### Publish a creation
 

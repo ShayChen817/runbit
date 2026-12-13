@@ -409,6 +409,66 @@ label {
 .panel {
   padding: 24px;
 }
+.airstrip {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin: -10px 0 24px;
+  padding: 13px 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 3px var(--shadow);
+}
+.airstrip:hover {
+  border-color: var(--accent);
+}
+.airtag {
+  font: bold 20px/1 monospace;
+  letter-spacing: 1.6px;
+  color: var(--accent);
+  text-shadow: 2px 2px var(--shadow);
+}
+.airthumbs {
+  display: flex;
+  padding-left: 9px;
+}
+.airthumbs img {
+  width: 53px;
+  height: 36px;
+  border: 2px solid var(--panel);
+  margin-left: -9px;
+  object-fit: cover;
+  transform: skew(-9deg);
+}
+.airstrip b {
+  color: var(--accent);
+}
+.airtip {
+  padding: 10px 14px;
+  border-left: 3px solid var(--accent);
+  background: var(--tint);
+}
+.airtip b {
+  color: var(--accent);
+  margin-right: 8px;
+}
+.airtip a {
+  margin-left: 6px;
+}
+@media (max-width: 850px) {
+  .airthumbs {
+    display: none;
+  }
+  .airstrip {
+    gap: 10px;
+    justify-content: space-between;
+    font-size: 14px;
+  }
+  .airstrip .grow {
+    display: none;
+  }
+}
 .spot {
   display: grid;
   grid-template-columns: minmax(0, 2.4fr) minmax(327px, 1fr);

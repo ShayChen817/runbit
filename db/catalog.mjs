@@ -6,6 +6,7 @@
 // page, and never stored by Runbit. Entries carry no seeded votes.
 // Descriptions are Runbit's own one-line summaries. Re-check with
 // `npm run verify:catalog` before relying on them; remove an entry on request.
+import { airtimeGames } from "./airtime.mjs";
 import { studies } from "./series.mjs";
 import { expanded } from "./discovery.mjs";
 import { more } from "./catalog-more.mjs";
@@ -186,6 +187,10 @@ const direct = {
   creator: "earthtojake",
   featured: true,
   spotlight: true,
+  airtime: 1,
+  move: "Swing",
+  input: "Keyboard",
+  tip: "Hold W and E to start swinging. Try to reach the next rooftop without touching the street.",
   handle: "earthtojake",
   model: "astra",
   social: true,
@@ -206,7 +211,7 @@ const direct = {
   playNote: "If the game won’t load, try switching networks.",
   checked: "2026-12-14",
 };
-const core = [direct, ...astra, ...more];
+const core = [direct, ...airtimeGames, ...astra, ...more];
 export const catalog = [...core, ...expanded(core), ...studies()];
 export const CATALOG_OWNER = "github_links";
 export function seedCatalog(db) {

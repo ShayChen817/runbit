@@ -7,6 +7,7 @@ import {
   readdirSync,
 } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { buildAirtime } from "./airtime.mjs";
 import { createHash } from "node:crypto";
 const out = "artifacts/cloud/";
 mkdirSync(out + "badges", { recursive: true });
@@ -79,6 +80,7 @@ const assets = [
     .map((f) => "badges/" + f),
 ];
 for (const file of assets) copyFileSync("_site/" + file, out + file);
+assets.push(...buildAirtime(out, data.posts, data.models));
 const ids = data.posts.map((p) => p.id).sort();
 if (!ids.every((id) => /^[a-zA-Z0-9_-]+$/.test(id)))
   throw Error("Invalid catalog ID");

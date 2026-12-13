@@ -257,7 +257,10 @@ let db,
   stop,
   report,
   commentSort = "Top",
-  q = "",
+  q =
+    routeState.pathname === "/search"
+      ? new URLSearchParams(routeState.search).get("q") || ""
+      : "",
   page = 1;
 const kinds = [
   "Games",
@@ -338,7 +341,11 @@ const chip = (p) =>
         provider(model(p.model)) + e(modelname(p)),
         "chip",
       )
-    : e(modelname(p));
+    : e(
+        p.agent && !p.reportedModel
+          ? p.agent + " · model unstated"
+          : modelname(p),
+      );
 const playable = (p) => p.art || p.demo;
 // Linked work plays on the creator's own site, one click from any card.
 const PLAY_KINDS = [
@@ -761,6 +768,43 @@ function drops(models = db.models) {
     )
     .join("");
 }
+function airtimeStrip(projects) {
+  if (!hosted && !liveSite) return "";
+  const games = projects
+    .filter((p) => p.airtime)
+    .sort((a, b) => a.airtime - b.airtime);
+  if (!games.length) return "";
+  return (
+    '<a data-external class="airstrip" href="https://playrunbit.pages.dev/airtime/"><span class="airtag">AIRTIME</span><span class="airthumbs">' +
+    games
+      .slice(0, 3)
+      .map(
+        (p) =>
+          '<img alt="" referrerpolicy="no-referrer" src="' + e(p.image) + '">',
+      )
+      .join("") +
+    '</span><span class="grow">Six ways to leave the ground</span><b>Play the set →</b></a>'
+  );
+}
+function related(p) {
+  const rank = (x) =>
+    (p.airtime && x.airtime ? 16 : 0) +
+    (x.category === p.category ? 4 : 0) +
+    (p.model && x.model === p.model ? 2 : 0) +
+    (x.demo ? 1 : 0);
+  return db.posts
+    .filter(
+      (x) =>
+        x.id !== p.id &&
+        x.state === "public" &&
+        x.kind === "project" &&
+        (x.category === p.category || (p.model && x.model === p.model)),
+    )
+    .sort((a, b) => rank(b) - rank(a) || (a.airtime || 99) - (b.airtime || 99))
+    .slice(0, 3)
+    .map(compact)
+    .join("");
+}
 function hero() {
   let collection = db.posts
       .filter((p) => p.featured && p.state === "public")
@@ -768,6 +812,7 @@ function hero() {
       .sort(
         (a, b) =>
           !!b.spotlight - !!a.spotlight ||
+          (a.airtime || 99) - (b.airtime || 99) ||
           !!b.official - !!a.official ||
           !!b.external - !!a.external ||
           b.created - a.created,
@@ -945,6 +990,7 @@ ${(p.images || [])
   .slice(1)
   .map((k) => shot(k, "Additional screenshot"))
   .join("")}
+${p.airtime ? '<div class="airtip"><b>' + e(p.input) + "</b> " + e(p.tip) + (hosted || liveSite ? ' <a class="on" data-external href="https://playrunbit.pages.dev/airtime/">All six games →</a>' : "") + "</div>" : ""}
 <div class="actions wrap">${launch(p, true)}${p.repo ? ext(p.repo, "GitHub", "btn") : ""}${p.prompt ? B("copy", I("copy") + "Copy prompt", "btn", p.id) : ""}
 ${p.promptsUrl ? '<span id="prompt-' + p.id + '">' + ext(p.promptsUrl, "Read prompt", "btn") + "</span>" : ""}${p.fileUrl ? ext(p.fileUrl, "View HTML", "btn") : ""}${draft ? "" : vote(p) + save(p) + B("share", "Share", "btn", p.id) + (liveSite ? ext(issueLink("[Report] " + p.id, "Please describe the issue without including private information."), "Report") : B("flag", "Report", "", p.id))}
 ${mine ? B("edit", "Edit", "btn", p.id) + B("delete", "Delete", "", p.id) : ""}${user?.admin && !draft && p.kind === "project" ? B("feature", p.featured ? "Unfeature" : "Feature", "", p.id) : ""}</div>
@@ -955,18 +1001,7 @@ ${p.kind === "project" ? buildDetails(p) : ""}</section>
 ${p.prompt ? promptCard(p) : ""}${draft ? "" : thread(p)}
 ${
   !draft && p.kind === "project"
-    ? "<h2>Related creations</h2>" +
-      db.posts
-        .filter(
-          (x) =>
-            x.state === "public" &&
-            x.id !== p.id &&
-            x.kind === "project" &&
-            (x.model === p.model || x.category === p.category),
-        )
-        .slice(0, 3)
-        .map(compact)
-        .join("")
+    ? "<h2>Related creations</h2>" + related(p)
     : ""
 }</div>`;
 }
@@ -1051,6 +1086,20 @@ function proofPanel(p) {
     .join("")}</ul></div>`;
 }
 function linkedNotice(p) {
+  if (p.airtime && !p.social)
+    return (
+      '<div class="notice stack"><b>Creator notes</b><span>' +
+      e(p.claim) +
+      ". " +
+      ext(p.sourcePage, "Read the original") +
+      "</span><span>" +
+      ext(p.repo + "/tree/" + p.commit, "Pinned source") +
+      " · " +
+      (p.license
+        ? e(p.license) + " license"
+        : "No license identified. Ask before reusing.") +
+      "</span></div>"
+    );
   if (p.social)
     return (
       '<div class="notice stack"><b>Linked from the creator’s post</b><span>' +
@@ -1289,7 +1338,7 @@ function content() {
           "</section>";
   }
   if (!section)
-    return `${dropAlert()}<div class="spot">${hero()}<section class="panel drops"><div class="row"><h2>${I("bolt")}Model drops</h2>${A("/models", "View all " + I("right"))}</div>${drops(db.models.slice(0, 3))}</section></div>${daily(projects)}${corners()}${feed(projects, "Real creations")}`;
+    return `${dropAlert()}<div class="spot">${hero()}<section class="panel drops"><div class="row"><h2>${I("bolt")}Model drops</h2>${A("/models", "View all " + I("right"))}</div>${drops(db.models.slice(0, 3))}</section></div>${airtimeStrip(projects)}${daily(projects)}${corners()}${feed(projects, "Real creations")}`;
   if (section === "models") {
     if (!id)
       return `<div class="stack"><div class="row bar"><h1>${I("bolt")}Model drops</h1><span class="meta">Every release with an official source. Covers are real work linked from creators.</span></div>${dropGrid()}</div>`;
@@ -1419,6 +1468,10 @@ function render() {
     document.getElementById(routeState.hash.slice(1))?.scrollIntoView();
 }
 function go(url) {
+  history.replaceState(
+    { filters, page, q, sort, slide, scroll: window.scrollY },
+    "",
+  );
   dlg.close();
   if (fixtures) {
     routeState = new URL(url, routeState);
@@ -1426,21 +1479,32 @@ function go(url) {
   } else history.pushState(null, "", url);
   filters = {};
   page = 1;
-  if (routeState.pathname !== "/search") q = "";
+  q =
+    routeState.pathname === "/search"
+      ? new URLSearchParams(routeState.search).get("q") || ""
+      : "";
   render();
   if (!routeState.hash) scrollTo(0, 0);
   main.focus({ preventScroll: true });
 }
-window.onpopstate = () => {
+window.onpopstate = (event) => {
   if (fixtures)
     routeState = new URL(
       location.hash.slice(1) || "/",
       "https://offline.invalid",
     );
   dlg.close();
-  filters = {};
-  q = "";
+  const back = event.state || {};
+  filters = back.filters || {};
+  page = back.page || 1;
+  sort = back.sort || "Hot";
+  slide = back.slide || 0;
+  q =
+    routeState.pathname === "/search"
+      ? new URLSearchParams(routeState.search).get("q") || ""
+      : "";
   render();
+  if (Number.isFinite(back.scroll)) scrollTo(0, back.scroll);
 };
 document.addEventListener("keydown", (ev) => {
   if (ev.key === "/" && !dlg.open && !ev.target.matches("input,textarea")) {
@@ -1451,7 +1515,9 @@ document.addEventListener("keydown", (ev) => {
 
 const shareURL = (p) =>
   hosted
-    ? location.origin + "/#" + path(p)
+    ? p.airtime
+      ? location.origin + "/p/" + p.id + "/"
+      : location.origin + "/#" + path(p)
     : p.external
       ? permalink(p)
       : routeState.origin + path(p);
@@ -1686,6 +1752,8 @@ document.addEventListener("click", async (ev) => {
     }
     if (act === "clear") {
       filters = {};
+      page = 1;
+      if (routeState.pathname === "/search") return go("/explore");
       q = "";
       dlg.close();
       return render();
@@ -1852,8 +1920,8 @@ document.addEventListener("submit", async (ev) => {
   let form = ev.target,
     { form: f, id } = form.dataset;
   if (f === "search") {
-    q = form.querySelector("input").value.trim();
-    go("/search");
+    const term = form.querySelector("input").value.trim();
+    go(term ? "/search?" + new URLSearchParams({ q: term }) : "/explore");
     return;
   }
   let btn = ev.submitter;

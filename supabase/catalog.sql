@@ -10,9 +10,11 @@ a6sandline
 a6starrynight
 a6stillmoving
 a6within
+ascentflight
 asindiasun
 asitastudio
 aspasarseni
+aurelia
 earthtojake25d
 fbbrushwild
 fbcinderwatch
@@ -38,6 +40,7 @@ ghlunch
 ghsixteenpoints
 ghstormrun
 ghunbuiltempires
+giantfall
 gmkissa
 gmtickettear
 goochaco
@@ -1746,6 +1749,7 @@ opturbokart
 opvoxelmusou
 opwildfields
 opyarnplanet
+ponpokokart
 rb0411fc21cf5e12
 rb04c563801b1a81
 rb0f101b09b24242
@@ -1807,5 +1811,6 @@ rbf8098009d06f29
 snbrickworld
 snrollercoaster
 snsimit
+tidelight
 xportals$ids$, E'\n') id
 on conflict (id) do nothing;

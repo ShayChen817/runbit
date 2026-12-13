@@ -48,7 +48,9 @@ try {
     const req = r.request(),
       url = new URL(req.url());
     if (url.origin + "/" === site) {
-      const name = url.pathname === "/" ? "index.html" : url.pathname.slice(1);
+      const name =
+        url.pathname.slice(1) +
+        (url.pathname.endsWith("/") ? "index.html" : "");
       return r.fulfill({ path: "artifacts/cloud/" + name });
     }
     if (url.pathname === "/auth/v1/authorize") {
@@ -96,8 +98,40 @@ try {
       .click();
   const submit = () =>
     page.locator("dialog form button.primary").last().click();
+
+  await page.goto(site + "airtime/");
+  assert.equal(await page.locator("article").count(), 6);
+  assert.equal(await page.locator('article .play[target="_blank"]').count(), 6);
+  for (const width of [375, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+  }
+  await page.getByLabel("Touch controls only").check();
+  assert.equal(await page.locator("article:visible").count(), 2);
+  await page.goto(site + "p/giantfall/");
+  await page.getByRole("heading", { name: "Giantfall", exact: true }).waitFor();
+  assert.match(await page.locator(".airtip").innerText(), /brake/);
+  const search = page.getByRole("searchbox");
+  await search.fill("Aurelia");
+  await search.press("Enter");
+  await page
+    .getByRole("link", { name: /Aurelia.*Isle of Light/ })
+    .first()
+    .click();
+  await page.locator(".airtip").waitFor();
+  await page.goBack();
+  await page.locator(".feedsec").waitFor();
+  assert.equal(await search.inputValue(), "Aurelia");
+  await page.reload();
+  await page.locator(".feedsec").waitFor();
+  assert.equal(await search.inputValue(), "Aurelia");
   await page.goto(site + "#/projects/earthtojake25d");
   await page.locator("#comments").waitFor();
+  assert.match(await page.locator("main").innerText(), /Giantfall/);
   await act("submit");
   await act("github-login");
   await act("close");

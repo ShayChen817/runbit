@@ -1,0 +1,143 @@
+// External games. Each creator documents the tools and links the demo in their README.
+export const airtimeGames = [
+  {
+    id: "giantfall",
+    title: "Giantfall",
+    creator: "narayanakash97",
+    model: null,
+    agent: "Claude Code",
+    category: "Games",
+    demo: "https://narayanakash97.github.io/giantfall/",
+    repo: "https://github.com/narayanakash97/giantfall",
+    commit: "fae76a2041d6bd81be450af8066778540e96cb99",
+    license: null,
+    sourcePage:
+      "https://github.com/narayanakash97/giantfall/blob/fae76a2041d6bd81be450af8066778540e96cb99/README.md",
+    image:
+      "https://raw.githubusercontent.com/narayanakash97/giantfall/fae76a2041d6bd81be450af8066778540e96cb99/screenshots/4-swinging-over-the-city.jpg",
+    created: "2026-11-09T19:58:59Z",
+    checked: "2026-12-14",
+    featured: true,
+    airtime: 2,
+    move: "Swing",
+    input: "Mouse + keys",
+    tip: "Hold left or right click to swing. Tap G to brake before you land.",
+    description:
+      "Link two swings above a block-built city at sunset. Giantfall gives you two independent hooks and a very good reason to watch your landing.",
+    claim:
+      "The author describes building the game with Claude Code in one evening. The exact model is not named",
+    claimRx: "Claude Code",
+  },
+  {
+    id: "aurelia",
+    title: "Aurelia · Isle of Light",
+    creator: "ammosu",
+    model: "astra",
+    agent: "Codex",
+    category: "Games",
+    demo: "https://ammosu.github.io/aurelia-isle-of-light/",
+    repo: "https://github.com/ammosu/aurelia-isle-of-light",
+    commit: "fe24eacd37dca054957f7e5ba35b9ccb099b0da5",
+    license: "MIT",
+    sourcePage:
+      "https://github.com/ammosu/aurelia-isle-of-light/blob/fe24eacd37dca054957f7e5ba35b9ccb099b0da5/README.md",
+    image:
+      "https://raw.githubusercontent.com/ammosu/aurelia-isle-of-light/fe24eacd37dca054957f7e5ba35b9ccb099b0da5/out/Gliding.png",
+    created: "2026-12-13T15:02:16Z",
+    checked: "2026-12-14",
+    featured: true,
+    airtime: 3,
+    move: "Glide",
+    input: "Touch + keys",
+    tip: "Hold jump to open the sail. On a keyboard, hold Space.",
+    description:
+      "Catch the wind over an island at dusk. Find seven sun shards in any order, relight the lighthouse and fly from the lookout.",
+    claim: "The development notes name GPT-6.3 Astra running in Codex CLI",
+    claimRx: "Astra",
+    promptsUrl:
+      "https://github.com/ammosu/aurelia-isle-of-light/blob/fe24eacd37dca054957f7e5ba35b9ccb099b0da5/docs/PROMPT.md",
+  },
+  {
+    id: "ponpokokart",
+    title: "Ponpoko Kart",
+    creator: "tanuu5",
+    model: "opus55",
+    agent: "Claude Code",
+    category: "Games",
+    demo: "https://tanuu5.github.io/ponpoko-kart/",
+    repo: "https://github.com/tanuu5/ponpoko-kart",
+    commit: "88edb72d25c2f957431cc4d12547d3138d1bca48",
+    license: "MIT",
+    sourcePage:
+      "https://github.com/tanuu5/ponpoko-kart/blob/88edb72d25c2f957431cc4d12547d3138d1bca48/README.md",
+    image:
+      "https://raw.githubusercontent.com/tanuu5/ponpoko-kart/88edb72d25c2f957431cc4d12547d3138d1bca48/docs/screenshots/glide.jpg",
+    created: "2026-11-01T16:00:15Z",
+    checked: "2026-12-14",
+    featured: true,
+    airtime: 4,
+    move: "Drift",
+    input: "Keys + gamepad",
+    tip: "Accelerate with W and hold Space through a turn to drift.",
+    description:
+      "Drift between red gates and sail over a river under a paper parasol in a procedurally drawn kart racer. Menus are in Japanese.",
+    claim: "The Japanese README credits Claude Opus 5.5 in Claude Code",
+    claimRx: "Opus 5.5",
+  },
+  {
+    id: "tidelight",
+    title: "Tidelight",
+    creator: "kaschtanov",
+    model: null,
+    agent: "Claude Code",
+    category: "Games",
+    demo: "https://kaschtanov.github.io/tidelight/",
+    repo: "https://github.com/kaschtanov/tidelight",
+    commit: "cf038025942fd401974d109b232ea0ea9d7ff224",
+    license: null,
+    sourcePage:
+      "https://github.com/kaschtanov/tidelight/blob/cf038025942fd401974d109b232ea0ea9d7ff224/README.md",
+    image:
+      "https://raw.githubusercontent.com/kaschtanov/tidelight/cf038025942fd401974d109b232ea0ea9d7ff224/web/public/title.jpg",
+    created: "2026-11-05T20:41:14Z",
+    checked: "2026-12-14",
+    featured: true,
+    airtime: 5,
+    move: "Jump",
+    input: "Keyboard",
+    tip: "Walk with the arrow keys. Press Space to jump to the next stone.",
+    description:
+      "Cross stepping stones along a watercolour coastline. A young keeper has three lamps to relight before the storm closes in.",
+    claim:
+      "The workflow log credits Claude Code for the game, with other tools for art and animation. No coding model version is specified",
+    claimRx: "Claude Code",
+  },
+  {
+    id: "ascentflight",
+    title: "Ascent Flight",
+    creator: "calebschalesky-ops",
+    model: null,
+    agent: "Claude Code",
+    category: "Games",
+    demo: "https://calebschalesky-ops.github.io/ascent/",
+    repo: "https://github.com/calebschalesky-ops/ascent",
+    commit: "2d36141ccc5d672ca5e9fc8c9c470b486a1bf13a",
+    license: "MIT",
+    sourcePage:
+      "https://github.com/calebschalesky-ops/ascent/blob/2d36141ccc5d672ca5e9fc8c9c470b486a1bf13a/README.md",
+    image:
+      "https://raw.githubusercontent.com/calebschalesky-ops/ascent/2d36141ccc5d672ca5e9fc8c9c470b486a1bf13a/docs/flight.jpg",
+    created: "2026-10-23T20:41:38Z",
+    checked: "2026-12-14",
+    featured: true,
+    airtime: 6,
+    move: "Fly",
+    input: "Touch + gamepad",
+    tip: "Choose New game. Drag to steer or use the touch joystick.",
+    description:
+      "Build a pilot and take a ship out for its first flight. Steer between planets and experiment with boost and flight assist.",
+    claim:
+      "The creator describes a team of Claude Code agents, without naming the underlying model version",
+    claimRx: "Claude Code",
+  },
+];
