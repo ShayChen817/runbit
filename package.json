@@ -1,0 +1,23 @@
+{
+  "name": "runbit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "qa": "node tests/browser.mjs",
+    "report": "node skills/runbit-share/run.mjs",
+    "build": "node scripts/check.mjs",
+    "seed": "node server.mjs --seed"
+  },
+  "devDependencies": {
+    "playwright": "1.64.1",
+    "axe-core": "4.14.0",
+    "prettier": "3.6.2"
+  }
+}

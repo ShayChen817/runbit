@@ -1,0 +1,13 @@
+node_modules/
+.local/
+.env*
+!.env.example
+artifacts/
+*.zip
+*.sqlite*
+*.log
+.runbit/
+
+docs/BRIEF.md
+docs/OPUS_HANDOFF.md
+

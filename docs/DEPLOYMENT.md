@@ -1,0 +1,17 @@
+# Deployment status and zero-cost path
+
+The tested release is a single-computer application. No public project, hosted database, domain, API credits, ads or paid upgrades were created. Do not upload the SQLite server directly to ephemeral functions. It refuses production mode. There is no live hosted URL.
+
+## Local authentication
+
+Local password accounts require no provider. For optional GitHub login create a dedicated OAuth App with homepage http://127.0.0.1:4173 and callback http://127.0.0.1:4173/auth/callback. Copy .env.example to .env and supply GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET privately. Start with Runbit.cmd or node --env-file=.env server.mjs. The OAuth flow uses state, S256 PKCE and a public profile only. No GitHub token is stored. A new identity is keyed by GitHub numeric ID. Return to the authorization link after GitHub sign-in if you started in the CLI. This flow passed stub tests only.
+
+## Public launch gates
+
+1. Obtain the intended GitHub repository and authorized free hosting projects. Confirm the use is eligible for [Vercel Hobby](https://vercel.com/docs/plans/hobby), including personal and noncommercial conditions. For a different use check [Workers Free](https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/) runtime and quota compatibility. Keep paid upgrades disabled. No hosting platform was selected or billed.
+2. Use a fresh free Supabase test project or a disposable local Supabase CLI stack with Docker. The proposed migration is supabase/migrations/202612130001_runbit.sql. Review it and run supabase start then supabase db reset only against the disposable stack. The tables target Supabase Auth UUIDs and the Storage schema. RLS initially grants read access only. Test anonymous, owner, other member and suspended member paths. Add server-owned write handlers, durable rate limits, roles, credential expiry, media re-encoding and cleanup. Prove draft URLs, media and metadata do not leak before connecting live data.
+3. Implement an adapter for the existing API. Remove local bootstrap admin, demo seeding and local login from public builds. Deny writes until a trusted role is explicitly assigned. For Supabase Auth use the provider callback https://PROJECT_REF.supabase.co/auth/v1/callback in a separate GitHub OAuth app. Set the exact site URL and redirect allowlist for the new HTTPS deployment. Use secure cookies. Keep all service keys in protected server environments.
+4. Use reviewed migrations and private preview builds first. Run the tests on the deployed preview including true GitHub login, revocation, untrusted links and cross-account media checks. Confirm backup restoration, legal contact and content policies. Only then enable public indexing, absolute canonical URLs, share image URLs, HTTPS redirects and production deployment from main. Do not send the owner report without separate approval.
+
+[Supabase Free](https://supabase.com/pricing) has a 500 MB database and can pause after a week of low activity. Verify database connections, storage, egress, users and build limits at provisioning. Use pooled connections for serverless work. Don't rely on automatic free backups or generate artificial traffic. Stop accepting media at capacity. See [backup guidance](https://supabase.com/docs/guides/platform/backups), [GitHub Auth](https://supabase.com/docs/guides/auth/social-login/auth-github), [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) and [storage policies](https://supabase.com/docs/guides/storage/security/access-control).
+
