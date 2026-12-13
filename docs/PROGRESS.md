@@ -2,6 +2,17 @@
 
 **Public now:** source at https://github.com/ShayChen817/runbit (public, AGPL platform / Apache skill) and a **read-only preview** at https://shaychen817.github.io/runbit/ (GitHub Pages, HTTPS, free). The preview is the offline bundle: browsing, real links and covers work; accounts, posting, voting and the skill API need the full server, which is **not deployed** (no Vercel/Supabase/Cloudflare account is signed in on the owner's machine). Local full stack: `npm start`.
 
+## Third session, later milestones
+
+| #   | Milestone                                                                                                                                                             | Verified by                                                                  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 7   | Direct play from card covers; "Playable" toggle; play-first project page                                                                                              | QA browser flows                                                             |
+| 8   | One community per release (m/<model>) with creations, discussions, prompts and release notes summarized from the official English announcements, plus official videos | QA + axe on community and release pages                                      |
+| 9   | Claude Sonnet 5.5 release added; 73 real linked creations (68 playable), found through GitHub search and Dropday leads, each checked at the creator's repo            | `npm run verify:catalog` all OK on 2026-12-13                                |
+| 10  | Official provider marks (OpenAI, Claude, Gemini) instead of drawn icons; openai.com links pinned to /en-US/                                                           | QA asserts every OpenAI link is /en-US/                                      |
+| 11  | Proof meter (five checks) on cards and pages, "Proof" sort, "Claim or correct it" link, category corners, RSS feed on the Pages site                                  | QA asserts PROOF 5/5 breakdown and corner filter; feed.xml parses (84 items) |
+| 12  | Honest scorecard against Dropday                                                                                                                                      | `docs/COMPETITIVE.md`                                                        |
+
 ## Third session milestones
 
 | #   | Milestone                                                                                                                                                                                                                                                  | Verified by                                                                 |

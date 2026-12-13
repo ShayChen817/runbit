@@ -73,7 +73,7 @@ try {
   await act("filter");
   await p.selectOption("dialog select[name=model]", "astra");
   await submit();
-  assert.equal(await p.locator(".card").count(), 7);
+  assert.equal(await p.locator(".card").count(), 10);
   await act("clear");
   // No built-in samples: every card is a real linked project with a real image.
   const home = await p.locator("main").innerText();
@@ -122,6 +122,21 @@ try {
   assert.ok(
     openaiLinks.every((h) => h.startsWith("https://openai.com/en-US/")),
   );
+  // Proof meter and corners: five transparent checks per linked creation.
+  await p.goto(base + "/projects/opfeltworld");
+  await p.waitForSelector(".proofpanel");
+  assert.match(await p.locator(".proofpanel").innerText(), /PROOF 5\/5/);
+  assert.equal(await p.locator(".proofpanel li.ok").count(), 5);
+  await p.goto(base + "/");
+  await p.waitForSelector(".corner");
+  await p.locator(".corner", { hasText: "Simulations" }).click();
+  assert.ok(
+    (await p.locator(".card .tag").allInnerTexts()).every((t) =>
+      /simulations/i.test(t),
+    ),
+  );
+  assert.equal(await p.locator('.railfoot a.rss[href="/feed.xml"]').count(), 1);
+  await p.goto(base + "/models/openai/astra/release");
   // Releases show their provider's official mark, newest release first.
   assert.ok((await p.locator(".rail a.comm img.provider.logo").count()) >= 8);
   await goto("/models/anthropic/fable/nope");

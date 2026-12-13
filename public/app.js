@@ -152,6 +152,62 @@ const save = (p) =>
 const vote = (p) =>
   `<span class="votes">${B("up", I("up"), p.mine === 1 ? "on" : "", p.id, "Upvote")}${p.score}${B("down", I("down"), p.mine === -1 ? "on" : "", p.id, "Downvote")}</span>`;
 const comments = (p) => A(path(p) + "#comments", I("chat") + count(p), "muted");
+// Proof check: five things anyone can confirm by following the links.
+// Runbit shows each one instead of a single opaque "verified" label.
+const proofs = (p) =>
+  p.external
+    ? [
+        [
+          p.official
+            ? "Provider's own demo"
+            : p.via
+              ? "A public list names the model"
+              : "Creator names the model",
+          p.via ? 0.5 : 1,
+        ],
+        ["Source code is public", p.repo ? 1 : 0],
+        ["Open-source license", p.license ? 1 : 0],
+        ["Playable demo online", p.demo ? 1 : 0],
+        ["Checked at a pinned commit", p.commit ? 1 : 0],
+      ]
+    : [];
+const proofScore = (p) => proofs(p).reduce((n, [, v]) => n + v, 0);
+const meter = (p) => {
+  const list = proofs(p);
+  if (!list.length) return "";
+  const n = proofScore(p);
+  return `<span class="proof" title="Proof ${n}/5: ${e(list.map(([t, v]) => (v === 1 ? "✓ " : v ? "½ " : "✗ ") + t).join(", "))}"><span class="sr">Proof ${n} of 5</span>${list.map(([, v]) => `<i class="${v === 1 ? "on" : v ? "half" : ""}"></i>`).join("")}</span>`;
+};
+const CORNER_ICONS = {
+  Games: "game",
+  "3D Experiences": "box",
+  Simulations: "chip",
+  "Creative Coding": "star",
+  Websites: "home",
+  Applications: "grid",
+  "Developer Tools": "code",
+  Engineering: "bolt",
+  "Music & Audio": "hot",
+  "Experimental Projects": "filter",
+};
+function corners() {
+  const live = db.posts.filter(
+    (p) => p.state === "public" && p.kind === "project",
+  );
+  const cats = kinds
+    .map((k) => [k, live.filter((p) => p.category === k)])
+    .filter(([, l]) => l.length);
+  return `<section class="corners" aria-label="Browse by kind"><h2>${I("game")}Pick your corner</h2><div class="cgrid8">${cats
+    .map(([k, l]) =>
+      B(
+        "corner",
+        `<span class="cico">${I(CORNER_ICONS[k] || "star")}</span><b>${e(k)}</b><small>${l.length} ${l.length === 1 ? "creation" : "creations"} · ${l.filter((p) => p.demo).length} playable</small>`,
+        "corner" + (filters.category === k ? " on" : ""),
+        k,
+      ),
+    )
+    .join("")}</div></section>`;
+}
 const card = (p) => `<article class="card">
 ${
   p.demo && !p.art
@@ -164,7 +220,7 @@ ${
 }
 <div class="inside"><div class="row"><h3>${A(path(p), e(p.title))}</h3>${launch(p)}</div>
 <div class="meta">${who(p)}<span>·</span>${chip(p)}</div>
-<div class="meta stats">${vote(p)}${comments(p)}<span class="push"></span>${p.prompt ? A(path(p) + "#prompt-" + p.id, I("code") + "<span class=sr>View prompt</span>", "prompticon") : ""}${p.repo ? ext(p.repo, "GitHub") : ""}${save(p)}</div></div></article>`;
+<div class="meta stats">${vote(p)}${comments(p)}${meter(p)}<span class="push"></span>${p.prompt ? A(path(p) + "#prompt-" + p.id, I("code") + "<span class=sr>View prompt</span>", "prompticon") : ""}${p.repo ? ext(p.repo, "GitHub") : ""}${save(p)}</div></div></article>`;
 function compact(p) {
   if (p.state === "draft")
     return `<article class="compact"><div class="grow"><h3>${A(path(p), e(p.title))}</h3><div class="meta">Private · ${e(p.kind)} · ${date(p.created)}</div></div>${B("edit", "Edit", "btn", p.id)}${B("delete", "Delete", "", p.id)}</article>`;
@@ -265,7 +321,7 @@ function shell() {
       .join(
         "",
       )}${A("/models", "All model communities", "comm more")}<hr><small>Library</small>${linkNav("/bookmarks", "save", "Bookmarks")}${linkNav("/drafts", "list", "My drafts")}${linkNav("/skill", "chip", "Install skill")}${user?.admin ? linkNav("/admin", "filter", "Admin") : ""}
-<div class="railfoot">${A("/about", "About Runbit")}${A("/policy", "Community rules")}<span>${fixtures ? "Read-only preview" : "Open source · AGPL"}</span></div></nav>
+<div class="railfoot">${A("/about", "About Runbit")}${A("/policy", "Community rules")}<a href="${fixtures ? "feed.xml" : "/feed.xml"}" class="rss" data-external>${I("bolt")}RSS: new drops and creations</a><span>${fixtures ? "Read-only preview" : "Open source · AGPL"}</span></div></nav>
 <nav class="mobile">${linkNav("/", "home", "Home")}${linkNav("/models", "box", "Drops")}${B("submit", I("plus") + "Submit")}${linkNav("/discussions", "chat", "Discuss")}${B("menu", I("list") + "More")}</nav>`;
   $("footer").innerHTML =
     "Runbit · Real AI-built projects, linked from their creators. Model attributions show their source. " +
@@ -512,12 +568,14 @@ function feed(posts, title = "Community arcade", mode = "project") {
       ? b.created - a.created
       : sort === "Top"
         ? b.score - a.score
-        : hot(b) - hot(a),
+        : sort === "Proof"
+          ? proofScore(b) - proofScore(a) || hot(b) - hot(a)
+          : hot(b) - hot(a),
   );
   let active = Object.values(filters).some(Boolean),
     grid = mode === "project" && view === "grid";
-  return `<section><div class="row bar"><h2>${I(mode === "discussion" ? "chat" : mode === "prompt" ? "code" : "game")}${e(title)}</h2>
-<div class="tabs">${["Hot", "New", "Top"].map((k, n) => B("sort", I(["hot", "bolt", "star"][n]) + k, sort === k ? "on" : "", k)).join("")}</div>
+  return `<section class="feedsec"><div class="row bar"><h2>${I(mode === "discussion" ? "chat" : mode === "prompt" ? "code" : "game")}${e(title)}</h2>
+<div class="tabs">${(mode === "project" ? ["Hot", "New", "Top", "Proof"] : ["Hot", "New", "Top"]).map((k, n) => B("sort", I(["hot", "bolt", "star", "chip"][n]) + k, sort === k ? "on" : "", k, k === "Proof" ? "Proof: most checks passed first" : "")).join("")}</div>
 <div class="actions push">${mode === "project" ? B("playonly", I("play") + "<span>Playable</span>", filters.playable ? "on" : "", "", "Show only playable creations") : ""}${B("filter", I("filter") + "<span>Filters</span>", active ? "on" : "", "", "Filters")}${mode === "project" ? '<div class="view">' + B("grid", I("grid"), grid ? "on" : "", "", "Gallery view") + B("list", I("list"), !grid ? "on" : "", "", "Compact view") + "</div>" : ""}</div></div>
 ${active ? B("clear", "Clear filters ×", "on") : ""}
 <div class="${grid ? "gallery" : "stack"}">${
@@ -570,7 +628,7 @@ ${draft ? "" : vote(p) + save(p) + B("share", "Share", "btn", p.id) + B("flag", 
 ${mine ? B("edit", "Edit", "btn", p.id) + B("delete", "Delete", "", p.id) : ""}${user?.admin && !draft && p.kind === "project" ? B("feature", p.featured ? "Unfeature" : "Feature", "", p.id) : ""}</div>
 ${p.demo || p.image ? '<p class="meta note">' + (p.demo ? "The demo is a third-party site and opens in a new tab without Runbit cookies. " : "") + (p.image ? "Image " + (p.imageFrom === "list" ? "from the public-domain list that features it" : p.imageFrom === "video" ? "is a frame from " + e(p.creator) + "'s launch video" : p.official || p.imageFrom === "site" ? "from " + e(p.creator) + "'s demo site" : "from " + e(p.creator) + "'s repository") + ", shown as a link preview and not stored by Runbit." : "") + "</p>" : ""}
 <div class="prose">${markdown(p.description)}</div>
-${p.external ? linkedNotice(p) : ""}
+${p.external ? proofPanel(p) + linkedNotice(p) : ""}
 ${p.kind === "project" ? buildDetails(p) : ""}</section>
 ${p.prompt ? promptCard(p) : ""}${draft ? "" : thread(p)}
 ${
@@ -656,6 +714,18 @@ const SOURCE_LABEL = {
 };
 const fieldSource = (p, k) =>
   SOURCE_LABEL[p.sources?.[k] || p.provenance] || "Creator supplied";
+const REPO = "https://github.com/ShayChen817/runbit";
+function proofPanel(p) {
+  const n = proofScore(p);
+  return `<div class="proofpanel"><div class="row"><b class="pxl">PROOF ${String(n).replace(".5", "½")}/5</b>${meter(p)}<span class="push"></span>${ext(REPO + "/issues/new?labels=claim&title=" + encodeURIComponent("Claim or correct: " + p.title), "Is this yours? Claim or correct it")}</div><ul>${proofs(
+    p,
+  )
+    .map(
+      ([t, v]) =>
+        `<li class="${v === 1 ? "ok" : v ? "half" : "no"}"><i></i>${e(t)}</li>`,
+    )
+    .join("")}</ul></div>`;
+}
 function linkedNotice(p) {
   if (p.official)
     return (
@@ -826,7 +896,7 @@ function content() {
     talk = posts.filter((p) => p.kind === "discussion");
   const missing = "<h1>Page unavailable</h1>" + A("/", "Return home", "btn");
   if (!section)
-    return `${dropAlert()}<div class="spot">${hero()}<section class="panel drops"><div class="row"><h2>${I("bolt")}Model drops</h2>${A("/models", "View all " + I("right"))}</div>${drops(db.models.slice(0, 3))}</section></div>${feed(projects, "Real creations")}`;
+    return `${dropAlert()}<div class="spot">${hero()}<section class="panel drops"><div class="row"><h2>${I("bolt")}Model drops</h2>${A("/models", "View all " + I("right"))}</div>${drops(db.models.slice(0, 3))}</section></div>${corners()}${feed(projects, "Real creations")}`;
   if (section === "models") {
     if (!id)
       return `<div class="stack"><div class="row bar"><h1>${I("bolt")}Model drops</h1><span class="meta">Every release with an official source. Covers are real work linked from creators.</span></div>${dropGrid()}</div>`;
@@ -1087,6 +1157,12 @@ document.addEventListener("click", async (ev) => {
       return render();
     }
     if (act === "filter") return filterPane();
+    if (act === "corner") {
+      filters = filters.category === id ? {} : { category: id };
+      page = 1;
+      render();
+      return $(".feedsec")?.scrollIntoView({ block: "start" });
+    }
     if (act === "dropsort" || act === "dropprov") {
       if (act === "dropsort") dropSort = id;
       else dropProv = id;

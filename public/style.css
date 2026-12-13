@@ -2003,3 +2003,141 @@ img.provider.logo {
   color: var(--accent);
   background: var(--tint);
 }
+/* Proof meter: five pixel cells, like a health bar */
+.proof {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  vertical-align: middle;
+}
+.proof i {
+  width: 7px;
+  height: 10px;
+  background: color-mix(in srgb, var(--muted) 25%, transparent);
+}
+.proof i.on {
+  background: var(--accent);
+  box-shadow: inset 0 -3px color-mix(in srgb, #000 25%, transparent);
+}
+.proof i.half {
+  background: linear-gradient(
+    to right,
+    var(--gold, #f5c451) 50%,
+    color-mix(in srgb, var(--muted) 25%, transparent) 50%
+  );
+}
+.proofpanel {
+  border: 2px solid var(--line);
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+.proofpanel .row {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.proofpanel .pxl {
+  font-family: "Geist Mono", ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+.proofpanel ul {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px 16px;
+}
+.proofpanel li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.proofpanel li i {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  background: color-mix(in srgb, var(--muted) 35%, transparent);
+}
+.proofpanel li.ok i {
+  background: var(--accent);
+}
+.proofpanel li.half i {
+  background: var(--gold, #f5c451);
+}
+.proofpanel li.no {
+  color: var(--muted);
+}
+/* Pick your corner: pixel category tiles */
+.corners h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cgrid8 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.corner {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  align-items: center;
+  text-align: left;
+  padding: 12px 14px;
+  border: 2px solid var(--line);
+  background: var(--panel);
+  color: var(--fg);
+  box-shadow: 4px 4px 0 var(--line);
+  transition:
+    transform 0.08s steps(2),
+    box-shadow 0.08s steps(2);
+}
+.corner:hover,
+.corner:focus-visible {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--accent);
+  border-color: var(--accent);
+}
+.corner.on {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.corner .cico {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: var(--tint);
+  color: var(--accent);
+}
+.corner .cico .ico {
+  width: 22px;
+  height: 22px;
+}
+.corner small {
+  color: var(--muted);
+  font: 12px / 1.4 inherit;
+  font-family: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+}
+@media (prefers-reduced-motion: reduce) {
+  .corner {
+    transition: none;
+  }
+}
+.card .stats {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.card .stats > * {
+  white-space: nowrap;
+}
