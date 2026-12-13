@@ -18,7 +18,7 @@ import {
 const fixtures = globalThis.RUNBIT_PREVIEW;
 const liveSite = !!globalThis.RUNBIT_PUBLIC;
 const authorKey = (p) =>
-  p.social
+  p.social && !p.repo
     ? "x-" + p.handle
     : p.official
       ? "official-" + p.creator.replace(/[^\w-]/g, "")
@@ -741,9 +741,10 @@ function drops(models = db.models) {
 function hero() {
   let collection = db.posts
       .filter((p) => p.featured && p.state === "public")
-      // The official demo leads, then the newest real creations.
+      // The current editorial pick leads, followed by official demos.
       .sort(
         (a, b) =>
+          !!b.spotlight - !!a.spotlight ||
           !!b.official - !!a.official ||
           !!b.external - !!a.external ||
           b.created - a.created,
@@ -1031,6 +1032,9 @@ function linkedNotice(p) {
       e(p.claim) +
       " " +
       ext(p.sourcePage, "Original post") +
+      "</span><span>" +
+      ext(p.repo + "/tree/" + p.commit, "Pinned source") +
+      " · MIT covers the code and paintings. Character assets have separate terms." +
       "</span><span>" +
       e(p.playNote) +
       "</span></div>"

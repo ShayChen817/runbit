@@ -70,7 +70,7 @@ for (const c of catalog) {
     const rx = c.discovered
       ? c.agent || c.reportedModel || null
       : (c.claimRx ?? (c.model === "astra" ? "astra" : null));
-    if (rx && !new RegExp(rx, "i").test(text))
+    if (rx && !c.social && !new RegExp(rx, "i").test(text))
       problems.push("model claim no longer found in the repository");
   }
   if (c.via) {

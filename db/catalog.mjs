@@ -183,20 +183,26 @@ const astra = [
 const direct = {
   id: "earthtojake25d",
   title: "2.5D",
-  creator: "Jake Fitzgerald",
+  creator: "earthtojake",
+  featured: true,
+  spotlight: true,
   handle: "earthtojake",
   model: "astra",
   social: true,
-  creatorUrl: "https://x.com/earthtojake",
+  creatorUrl: "https://github.com/earthtojake",
   sourcePage: "https://x.com/earthtojake/status/2131870709098107222",
   demo: "https://25d.earthtojake.com/",
-  repo: "",
+  repo: "https://github.com/earthtojake/2.5d",
+  commit: "63b6f61dc763188418847ab95e6dc231be4a226a",
+  license: "MIT",
+  image:
+    "https://raw.githubusercontent.com/earthtojake/2.5d/63b6f61dc763188418847ab95e6dc231be4a226a/docs/screenshot.jpg",
   category: "Games",
   created: "2026-12-12T21:55:00Z",
   claim:
     "Jake Fitzgerald credits GPT-6.3 Astra in his launch post and links the game in the reply.",
   description:
-    "Swing between New York rooftops in a painterly 2.5D game. Move with WASD, sprint with Shift, jump with Space and hold E to swing. Press Esc for all controls.",
+    "Swing across Brooklyn at sunset, ride a train or race through 16 checkpoints. Hold W and E to start swinging. Move with WASD, sprint with Shift and jump with Space. Press Esc for all controls.",
   playNote: "If the game won’t load, try switching networks.",
   checked: "2026-12-14",
 };

@@ -21,7 +21,9 @@ test("Separate works have distinct routes, demo paths and source evidence", () =
   }
   const j = catalog.find((p) => p.id === "earthtojake25d");
   assert.equal(j.demo, "https://25d.earthtojake.com/");
-  assert.equal(j.repo, "");
+  assert.equal(j.repo, "https://github.com/earthtojake/2.5d");
+  assert.equal(j.license, "MIT");
+  assert(j.image.includes(j.commit));
   assert.match(permalink(j), /runbit\/p\/earthtojake25d\/$/);
 });
 test("Only promote matching public HTML pages. Drop duplicate repos and decline redirects.", async () => {
