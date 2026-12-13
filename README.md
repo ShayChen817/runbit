@@ -1,6 +1,6 @@
 # Runbit
 
-**New models. New creations.** Browse model releases, play seven original canvas miniatures, save the prompts you like and discuss experiments. The built-in projects, attributions and usernames are development examples. There are no purchased services or live community members in the seed.
+**New models. New creations.** Browse model releases, play seven original canvas miniatures, save the prompts you like and discuss experiments. The built-in projects, attributions and usernames are development examples, labeled **Sample** everywhere. The GPT-6.3 Astra page also links seven real public GitHub projects whose creators say they used that model. They are labeled **GitHub link**, credit the creator, show the license GitHub reports and are not hosted or copied by Runbit (see `db/catalog.mjs`, re-check with `npm run verify:catalog`). There are no purchased services or live community members in the seed.
 
 ## Start
 
@@ -14,7 +14,8 @@ The standalone **Runbit.html** includes discovery, the sample prompts and seven 
 
 - `npm run seed` initializes the SQLite schema and examples. Startup does the same.
 - `npm run build` syntax-checks modules, parses the schema and builds the offline preview under artifacts.
-- `npm test` exercises the real local API and CLI in disposable databases.
+- `npm test` exercises the real local API and CLI in disposable databases, the data-boundary suite with two accounts, the session adapters, and the candidate Supabase migrations on PGlite (PostgreSQL in WASM, no Docker).
+- `npm run verify:catalog` re-checks the linked GitHub projects (network; optional `GITHUB_TOKEN`).
 - `npm install --ignore-scripts` followed by `npx playwright install chromium` installs optional developer tools. Then run `npm run qa` and `node tests/offline.mjs`. Screenshots go to artifacts. The CI configuration targets Node 24.
 - To switch databases use RUNBIT_DB. Keep local secrets outside the source archive.
 

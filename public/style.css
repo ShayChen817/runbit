@@ -115,7 +115,11 @@ dialog,
 .view,
 .rail a.active,
 .tag,
-.avatar {
+.avatar,
+.notice,
+.facts,
+.badge,
+fieldset.fields {
   --p: 5px;
   clip-path: polygon(
     0 var(--p),
@@ -1299,7 +1303,7 @@ details {
   gap: 0;
   margin: 12px 0 6px;
   border: 2px solid var(--line);
-  box-shadow: 4px 4px 0 var(--shadow);
+  box-shadow: inset 0 -3px #0002;
 }
 .facts dt,
 .facts dd {
@@ -1347,7 +1351,7 @@ fieldset.fields legend {
   font-size: 12px;
   font-weight: 700;
   border: 2px solid currentColor;
-  box-shadow: 2px 2px 0 var(--shadow);
+  --p: 2px;
   line-height: 1.4;
 }
 .badge.ext {
@@ -1374,7 +1378,7 @@ fieldset.fields legend {
   background: var(--hover);
   padding: 10px 12px;
   margin: 8px 0;
-  box-shadow: 4px 4px 0 var(--shadow);
+  box-shadow: inset 0 -3px #0002;
 }
 .notice .badge {
   margin-right: 6px;

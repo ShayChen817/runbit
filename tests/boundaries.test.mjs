@@ -80,7 +80,10 @@ test("anonymous visitors can read but never write or see drafts", async () => {
     "moderate",
   ])
     await call(a, { id: "x" }, "", 401);
-  assert.equal((await fetch(base + "/api/v1/feed", { method: "PUT" })).status, 405);
+  assert.equal(
+    (await fetch(base + "/api/v1/feed", { method: "PUT" })).status,
+    405,
+  );
 });
 
 test("images stay private to the draft owner, then follow publication and removal", async () => {
@@ -103,7 +106,12 @@ test("images stay private to the draft owner, then follow publication and remova
   assert.equal(await media(key), 200);
   await call("moderate", { id, task: "remove" }, admin);
   assert.equal(await media(key, alice), 404);
-  await call("save", { id, title: "x", description: "y", category: "z" }, alice, 403);
+  await call(
+    "save",
+    { id, title: "x", description: "y", category: "z" },
+    alice,
+    403,
+  );
 });
 
 test("device codes cannot be replayed, and grants are capped and revocable", async () => {
@@ -122,14 +130,27 @@ test("device codes cannot be replayed, and grants are capped and revocable", asy
   const more = [await grant(alice), await grant(alice), await grant(alice)];
   await call("reports", report("cap-old"), "", 401, bearer(token, "k2"));
   for (const t of more)
-    await call("reports", report("cap-" + t.slice(0, 8)), "", 200, bearer(t, t));
+    await call(
+      "reports",
+      report("cap-" + t.slice(0, 8)),
+      "",
+      200,
+      bearer(t, t),
+    );
   await call("revoke", {}, alice);
-  for (const t of more) await call("reports", report("after"), "", 401, bearer(t, "z"));
+  for (const t of more)
+    await call("reports", report("after"), "", 401, bearer(t, "z"));
 });
 
 test("removed report fields are not restored by later saves", async () => {
   const token = await grant(bob);
-  const { id } = await call("reports", report("drop-check"), "", 200, bearer(token, "drop"));
+  const { id } = await call(
+    "reports",
+    report("drop-check"),
+    "",
+    200,
+    bearer(token, "drop"),
+  );
   const find = async () =>
     (await call("feed", undefined, bob)).posts.find((p) => p.id === id);
   assert.deepEqual((await find()).usage, { input: 100, output: 20 });
@@ -154,7 +175,12 @@ test("suspension ends sessions and grants immediately", async () => {
   await call("moderate", { id: "owner_admin", task: "suspend" }, admin, 400);
   await call("moderate", { id: "carol", task: "suspend" }, admin);
   assert.equal((await call("feed", undefined, carol)).user, null);
-  await call("save", { title: "t", description: "d", category: "c" }, carol, 401);
+  await call(
+    "save",
+    { title: "t", description: "d", category: "c" },
+    carol,
+    401,
+  );
   await call("reports", report("suspended"), "", 401, bearer(token, "s"));
   await call("login", { name: "carol", password: "testing-123456" }, "", 401);
   const audit = (await call("feed", undefined, admin)).audit;

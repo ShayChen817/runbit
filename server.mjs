@@ -50,6 +50,8 @@ const DROPPABLE = [
   "models",
   "cost",
   "agentVersion",
+  "effort",
+  "active",
   "reportedModel",
   "agent",
 ];
@@ -277,8 +279,7 @@ function action(path, b, u, session, req, res) {
     // Report-derived fields the creator removed in the preview are deleted and
     // can never be restored by a later save of the same draft.
     if (Array.isArray(b.drop))
-      for (const k of b.drop)
-        if (DROPPABLE.includes(k)) delete p[k];
+      for (const k of b.drop) if (DROPPABLE.includes(k)) delete p[k];
     need(
       !sensitive(
         [

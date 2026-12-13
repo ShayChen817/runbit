@@ -3,7 +3,11 @@
   "type": "object",
   "properties": {
     "schema_version": {
-      "const": "1.0.0"
+      "enum": [
+        "1.0.0",
+        "1.1.0"
+      ],
+      "description": "1.1.0 adds the optional fields below. 1.0.0 payloads remain valid."
     },
     "report_id": {
       "type": "string",
@@ -99,6 +103,14 @@
             "null"
           ],
           "minimum": 0
+        },
+        "cache_write": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "1.1.0. Cache-write input tokens where the provider reports them separately."
         }
       },
       "required": [],
@@ -117,6 +129,223 @@
         "session-log",
         "user-reported"
       ]
+    },
+    "models": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 90
+      },
+      "description": "1.1.0. Every exact model ID seen in the session, in order of first use."
+    },
+    "agent_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "reasoning_effort": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "active_seconds": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "1.1.0. Sum of agent task durations reported in the log. Never inferred from elapsed time."
+    },
+    "cost": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "billed",
+            "estimate",
+            "subscription",
+            "unknown"
+          ]
+        },
+        "amount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "description": "1.1.0. Amounts only for billed (with a billing record) or estimate (with a dated HTTPS price source). Subscription usage never carries an amount."
+    },
+    "sources": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "enum": [
+            "session-log",
+            "provider-billing",
+            "local-command",
+            "git",
+            "user-reported",
+            "agent-inferred",
+            "estimate",
+            "unavailable"
+          ]
+        },
+        "models": {
+          "enum": [
+            "session-log",
+            "provider-billing",
+            "local-command",
+            "git",
+            "user-reported",
+            "agent-inferred",
+            "estimate",
+            "unavailable"
+          ]
+        },
+        "agent": {
+          "enum": [
+            "session-log",
+            "provider-billing",
+            "local-command",
+            "git",
+            "user-reported",
+            "agent-inferred",
+            "estimate",
+            "unavailable"
+          ]
+        },
+        "agent_version": {
+          "enum": [
+            "session-log",
+            "provider-billing",
+            "local-command",
+            "git",
+            "user-reported",
+            "agent-inferred",
+            "estimate",
+            "unavailable"
+          ]
+        },
+        "reasoning_effort": {
+          "enum": [
+            "session-log",
+            "provider-billing",
+            "local-command",
+            "git",
+            "user-reported",
+            "agent-inferred",
+            "estimate",
+            "unavailable"
+          ]
+        },
+        "prompts": {
+          "enum": [
+            "session-log",
+            "provider-billing",
+            "local-command",
+            "git",
+            "user-reported",
+            "agent-inferred",
+            "estimate",
+            "unavailable"
+          ]
+        },
+        "usage": {
+          "enum": [
+            "session-log",
+            "provider-billing",
+            "local-command",
+            "git",
+            "user-reported",
+            "agent-inferred",
+            "estimate",
+            "unavailable"
+          ]
+        },
+        "elapsed_seconds": {
+          "enum": [
+            "session-log",
+            "provider-billing",
+            "local-command",
+            "git",
+            "user-reported",
+            "agent-inferred",
+            "estimate",
+            "unavailable"
+          ]
+        },
+        "active_seconds": {
+          "enum": [
+            "session-log",
+            "provider-billing",
+            "local-command",
+            "git",
+            "user-reported",
+            "agent-inferred",
+            "estimate",
+            "unavailable"
+          ]
+        },
+        "cost": {
+          "enum": [
+            "session-log",
+            "provider-billing",
+            "local-command",
+            "git",
+            "user-reported",
+            "agent-inferred",
+            "estimate",
+            "unavailable"
+          ]
+        },
+        "repo": {
+          "enum": [
+            "session-log",
+            "provider-billing",
+            "local-command",
+            "git",
+            "user-reported",
+            "agent-inferred",
+            "estimate",
+            "unavailable"
+          ]
+        },
+        "demo": {
+          "enum": [
+            "session-log",
+            "provider-billing",
+            "local-command",
+            "git",
+            "user-reported",
+            "agent-inferred",
+            "estimate",
+            "unavailable"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "description": "1.1.0. Origin of each field."
     }
   },
   "required": [

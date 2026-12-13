@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "8-bit-pixel-art-patterns": {
+      "commit": "39cb649db4f4c1825b1b79b3a1a986b4b6cbf8ff",
+      "computedHash": "957e7a3891924f93a3946a4f0171ddc704b77c9b86c860359b9c2c9419e78236",
+      "skillPath": ".claude/skills/8-bit-pixel-art-patterns/SKILL.md",
+      "source": "TheOrcDev/8bitcn-ui",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

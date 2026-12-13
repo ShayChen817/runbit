@@ -112,7 +112,8 @@ export const catalog = [
     created: "2026-12-12T18:34:29Z",
     claim:
       "README: GPT-6.3 Astra in Codex wrote a custom C++ and Metal renderer for the film",
-    promptsUrl: "https://github.com/bargerwb/sixteen-points/blob/main/PROMPTS.md",
+    promptsUrl:
+      "https://github.com/bargerwb/sixteen-points/blob/main/PROMPTS.md",
     description:
       "A 25-second animated short in which a child's drawing of a stag comes alive, rendered by purpose-built code.",
   },
@@ -134,9 +135,7 @@ export const catalog = [
 ];
 export const CATALOG_OWNER = "github_links";
 export function seedCatalog(db) {
-  db.prepare(
-    "insert or ignore into users(name,bio) values(?,?)",
-  ).run(
+  db.prepare("insert or ignore into users(name,bio) values(?,?)").run(
     CATALOG_OWNER,
     "Links to public GitHub projects. Not a person and not a Runbit member. Creators are credited on each post.",
   );

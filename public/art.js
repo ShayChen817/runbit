@@ -377,7 +377,8 @@ export function scene(el, id, wide = false) {
       for (let j = 0; j < 14; j++) dot(ax + j, ay + 14 - j, 2, "#bbf665");
       r(ax + 6, ay, 10, 2, "#bbf665");
       r(ax + 14, ay, 2, 10, "#bbf665");
-      for (let u = 0; u < w; u += 6) r(u, 118 + ((u / 6) % 2) * 2, 4, 2, "#3b3f63");
+      for (let u = 0; u < w; u += 6)
+        r(u, 118 + ((u / 6) % 2) * 2, 4, 2, "#3b3f63");
     } else {
       stars(60);
       for (let j = 0; j < 24; j++)

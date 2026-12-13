@@ -110,7 +110,7 @@ try {
   await field(
     "json",
     JSON.stringify({
-      schema_version: "1.0.0",
+      schema_version: "1.1.0",
       report_id: "browser-test",
       project: {
         title: "Test creation",
@@ -118,18 +118,28 @@ try {
         category: "Games",
       },
       prompts: ["Make a loop"],
-      usage: {},
-      provenance: "unavailable",
+      usage: { input: 1200, output: 300 },
+      active_seconds: 600,
+      sources: { usage: "session-log", active_seconds: "session-log" },
+      provenance: "session-log",
     }),
   );
   await submit();
   await field("description", "Reviewed");
+  // Field-level review: remove token usage before the first upload.
+  await p.waitForSelector("dialog fieldset.fields");
+  await snap("fields");
+  await p.check('dialog [name="drop:usage"]');
   await p.setInputFiles("[name=shots]", "artifacts/home375.png");
   await submit();
   await p.waitForSelector("[data-a=publish]");
   await p.waitForSelector(".showcase img");
   assert.match(await p.locator("main").innerText(), /Reviewed/);
   await snap("preview");
+  await p.locator("#build summary").click();
+  const facts = await p.locator("#build").innerText();
+  assert.match(facts, /Input tokens\s+Unknown/);
+  assert.match(facts, /Active agent time\s+10 min/);
   await act("publish");
   await p.waitForSelector("[data-a=up]");
   await act("up");
@@ -149,19 +159,70 @@ try {
   await p.keyboard.press("Enter");
   await p.waitForSelector(".compact");
   assert.equal(await p.locator(".compact").count(), 1);
+  // Linked GitHub work: labeled, isolated links, no Runbit-hosted content.
+  for (const width of [375, 1440]) {
+    await p.setViewportSize({ width, height: 950 });
+    await goto("/projects/ghstormrun");
+    await snap("linked" + width);
+    assert(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+  }
+  const linked = await p.locator("main").innerText();
+  assert.match(linked, /not hosted by Runbit/);
+  assert.match(linked, /No license/);
+  for (const a of await p.locator('main a[target="_blank"]').all())
+    assert.equal(await a.getAttribute("rel"), "noopener noreferrer");
+  await goto("/models/openai/astra");
+  assert((await p.locator(".badge.ext").count()) >= 7);
+  await snap("astra-linked");
+  // Keyboard: focus moves through controls and stays visible.
   await goto("/");
-  await p.evaluate(
-    (await import("node:fs")).readFileSync(
-      "node_modules/axe-core/axe.min.js",
-      "utf8",
-    ),
+  for (let j = 0; j < 4; j++) await p.keyboard.press("Tab");
+  const focus = await p.evaluate(() => {
+    const el = document.activeElement,
+      cs = getComputedStyle(el);
+    return {
+      tag: el.tagName,
+      visible: cs.outlineStyle !== "none" || cs.boxShadow !== "none",
+    };
+  });
+  assert(["A", "BUTTON", "INPUT"].includes(focus.tag), focus.tag);
+  assert(focus.visible, "focus ring");
+  const axeSource = (await import("node:fs")).readFileSync(
+    "node_modules/axe-core/axe.min.js",
+    "utf8",
   );
-  assert.deepEqual(
-    await p.evaluate(async () =>
-      (await axe.run()).violations.map((v) => [v.id, v.nodes[0].target]),
-    ),
-    [],
-  );
+  for (const url of ["/", "/projects/ghcryptbound", "/models/openai/astra"]) {
+    await goto(url);
+    await p.evaluate(axeSource);
+    assert.deepEqual(
+      await p.evaluate(async () =>
+        (await axe.run()).violations.map((v) => [v.id, v.nodes[0].target]),
+      ),
+      [],
+      url,
+    );
+  }
+  // Touch: a phone-sized touch context can tap navigation and play a demo.
+  const phone = await b.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const t = await phone.newPage();
+  await t.goto(base + "/");
+  await t.waitForSelector(".brand");
+  await t.tap('nav.mobile a[href="/models"]');
+  await t.waitForURL(/\/models$/);
+  await t.goto(base + "/projects/ember");
+  await t.waitForSelector("[data-a=play]");
+  await t.tap("[data-a=play]");
+  await t.tap("#game canvas");
+  await t.screenshot({ path: "artifacts/touch-play.png" });
+  await phone.close();
   assert.deepEqual(errors, []);
   console.log("PASS browser flows");
   await b.close();

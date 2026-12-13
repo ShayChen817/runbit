@@ -15,3 +15,16 @@ Local password accounts require no provider. For optional GitHub login create a 
 
 [Supabase Free](https://supabase.com/pricing) has a 500 MB database and can pause after a week of low activity. Verify database connections, storage, egress, users and build limits at provisioning. Use pooled connections for serverless work. Don't rely on automatic free backups or generate artificial traffic. Stop accepting media at capacity. See [backup guidance](https://supabase.com/docs/guides/platform/backups), [GitHub Auth](https://supabase.com/docs/guides/auth/social-login/auth-github), [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) and [storage policies](https://supabase.com/docs/guides/storage/security/access-control).
 
+
+
+## Free-tier facts checked on 2026-12-13
+
+- [Vercel Hobby](https://vercel.com/docs/plans/hobby): free, 1,000,000 function invocations, 4 active CPU-hours, 100 GB fast data transfer, 300 s max function duration, 100 deployments a day. Over a limit the team is paused (usually 30 days) rather than billed, per the [fair use guidelines](https://vercel.com/docs/limits/fair-use-guidelines). Vercel's terms restrict Hobby to personal, non-commercial use: the owner must confirm Runbit qualifies before using it.
+- [Supabase Free](https://supabase.com/pricing): 500 MB database, 1 GB file storage, 5 GB egress plus 5 GB cached egress, 50,000 monthly active users, 2 active projects, pause after one week of inactivity, no automatic backups.
+- [Cloudflare Workers Free](https://developers.cloudflare.com/workers/platform/limits/): 100,000 requests a day, 10 ms CPU per request, 50 subrequests. Fine for static assets and light JSON routes, tight for server rendering. Keep it as the fallback if Hobby terms do not fit.
+
+## Hosted path status
+
+- `supabase/migrations/202612130001_runbit.sql` and `202612130002_runbit_server_writes.sql` pass `tests/postgres.test.mjs` on PGlite. Next: `npx supabase start` (Docker Desktop running) and `npx supabase db reset` on a disposable local stack, then repeat the RLS checks against PostgREST with real anon/authenticated JWTs.
+- `db/pg-store.mjs` is the data access layer for hosted routes. Still missing: HTTP handlers on the chosen host, Supabase Auth session handling, Storage upload with server-side re-encoding, and a scheduled orphan cleanup calling `runbit_private.orphan_media()`.
+- Minimum owner actions to go live: (1) create the GitHub repository and push `main`; (2) create a free Supabase project and a dedicated GitHub OAuth app for it (no repo scopes); (3) confirm Vercel Hobby eligibility or choose Cloudflare; (4) put secrets only in the host's encrypted environment settings. No payment method should be added anywhere.

@@ -379,12 +379,20 @@ ${send(p.state === "public" ? "Update public post" : "Save private draft & previ
 const REPORT_FIELDS = [
   ["usage", "Token usage"],
   ["elapsed", "Elapsed seconds"],
+  ["active", "Active agent seconds"],
+  ["effort", "Reasoning effort"],
   ["models", "Reported models"],
   ["cost", "Cost"],
   ["agentVersion", "Agent version"],
   ["sources", "Field sources"],
   ["provenance", "Measurement origin"],
 ];
+const SCHEMA_KEY = {
+  elapsed: "elapsed_seconds",
+  active: "active_seconds",
+  effort: "reasoning_effort",
+  agentVersion: "agent_version",
+};
 function reportFields(p) {
   const rows = REPORT_FIELDS.filter(([k]) => p[k] != null);
   if (!rows.length) return "";
@@ -398,7 +406,7 @@ function reportFields(p) {
           '"><span><b>' +
           e(label) +
           "</b> · " +
-          e(fieldSource(p, k)) +
+          e(fieldSource(p, SCHEMA_KEY[k] || k)) +
           "<code>" +
           e(JSON.stringify(p[k])) +
           "</code></span></label>",
@@ -411,7 +419,7 @@ const SOURCE_LABEL = {
   "session-log": "Session log",
   "user-reported": "Creator reported",
   "provider-billing": "Provider billing record",
-  "git": "Git metadata",
+  git: "Git metadata",
   "local-command": "Local command output",
   "agent-inferred": "Agent inferred",
   estimate: "Calculated estimate",
@@ -421,7 +429,9 @@ const fieldSource = (p, k) =>
   SOURCE_LABEL[p.sources?.[k] || p.provenance] || "Creator supplied";
 function linkedNotice(p) {
   const lic = p.license
-    ? '<span class="badge oss">' + e(p.license) + "</span> Open-source license detected by GitHub"
+    ? '<span class="badge oss">' +
+      e(p.license) +
+      "</span> Open-source license detected by GitHub"
     : '<span class="badge sample">No license</span> Source is public but no license file was found, so it is not open source. Ask the creator before reusing code.';
   return (
     '<div class="notice stack"><b>Linked GitHub project · not hosted by Runbit</b><span>Creator\'s statement: ' +
@@ -432,7 +442,9 @@ function linkedNotice(p) {
     e(p.checked) +
     " at commit " +
     ext(p.repo + "/tree/" + p.commit, "<code>" + e(p.commit) + "</code>") +
-    (p.promptsUrl ? " · " + ext(p.promptsUrl, "Prompts in the repository") : "") +
+    (p.promptsUrl
+      ? " · " + ext(p.promptsUrl, "Prompts in the repository")
+      : "") +
     "</span></div>"
   );
 }
@@ -458,20 +470,46 @@ function buildDetails(p) {
         subscription: "Subscription usage · no per-project charge",
         unknown: "Unknown",
       }[p.cost.kind] +
-      (p.cost.amount != null ? " · " + p.cost.currency + " " + p.cost.amount : "") +
+      (p.cost.amount != null
+        ? " · " + p.cost.currency + " " + p.cost.amount
+        : "") +
       (p.cost.note ? " · " + p.cost.note : "")
     : null;
   const rows = [
     ["Category", p.category, "Creator"],
-    ["Model", modelname(p), p.external ? origin("model") : p.model ? "Release registry" : origin("reportedModel")],
+    [
+      "Model",
+      modelname(p),
+      p.external
+        ? origin("model")
+        : p.model
+          ? "Release registry"
+          : origin("reportedModel"),
+    ],
     ["Reported models", p.models?.join(", "), origin("models")],
-    ["Agent", [p.agent, p.agentVersion].filter(Boolean).join(" "), origin("agent")],
+    [
+      "Agent",
+      [p.agent, p.agentVersion].filter(Boolean).join(" "),
+      origin("agent"),
+    ],
+    ["Reasoning effort", p.effort, origin("reasoning_effort")],
     ["Input tokens", u.input, origin("usage")],
     ["Output tokens", u.output, origin("usage")],
     ["Cached tokens", u.cached, origin("usage")],
     ["Reasoning tokens", u.reasoning, origin("usage")],
     ["Total tokens", u.total, origin("usage")],
-    ["Elapsed time", p.elapsed != null ? Math.round(p.elapsed / 60) + " min (includes pauses)" : null, origin("elapsed")],
+    [
+      "Elapsed time",
+      p.elapsed != null
+        ? Math.round(p.elapsed / 60) + " min (includes pauses)"
+        : null,
+      origin("elapsed_seconds"),
+    ],
+    [
+      "Active agent time",
+      p.active != null ? Math.round(p.active / 60) + " min" : null,
+      origin("active_seconds"),
+    ],
     ["Cost", cost, origin("cost")],
     ["License", p.license, p.external ? "GitHub license API" : "Creator"],
   ];
@@ -480,7 +518,12 @@ function buildDetails(p) {
     rows
       .map(
         ([k, v, src]) =>
-          "<dt>" + k + "</dt><dd>" + fmt(v) + (v == null || v === "" ? "" : " <small>" + e(src) + "</small>") + "</dd>",
+          "<dt>" +
+          k +
+          "</dt><dd>" +
+          fmt(v) +
+          (v == null || v === "" ? "" : " <small>" + e(src) + "</small>") +
+          "</dd>",
       )
       .join("") +
     "</dl><p class=meta>Locally collected logs are not independently verified. Estimates are never charges.</p></details>"
