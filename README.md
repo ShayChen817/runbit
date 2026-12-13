@@ -1,6 +1,6 @@
 # Runbit
 
-**New models. New creations.** Browse model releases, open real AI-built projects, copy public prompts and discuss experiments. The seed has **no sample projects, users, votes or comments**. It links 38 real public projects across ten verified model releases (GPT-6.3, 6.2 and 6 Astra, Claude Fable 5.2 and 5, Claude Opus 5.5, Gemini 4 Neon and Argon), each crediting its creator, showing where the model attribution comes from, the license GitHub reports, and the creator's own screenshot at a pinned commit. Runbit hosts or copies none of it (see `db/catalog.mjs`, `db/catalog-more.mjs`; re-check with `npm run verify:catalog`).
+**New models. New creations.** Browse model releases, open real AI-built projects, copy public prompts and discuss experiments. The seed has **no sample projects, users, votes or comments**. It links 49 real public projects across ten verified model releases (GPT-6.3, 6.2 and 6 Astra, Claude Fable 5.2 and 5, Claude Opus 5.5, Gemini 4 Neon and Argon), each crediting its creator, showing where the model attribution comes from, the license GitHub reports, and the creator's own screenshot at a pinned commit. Runbit hosts or copies none of it (see `db/catalog.mjs`, `db/catalog-more.mjs`; re-check with `npm run verify:catalog`).
 
 **Read-only preview:** https://shaychen817.github.io/runbit/ (accounts and posting need the full server below).
 

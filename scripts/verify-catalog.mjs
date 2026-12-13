@@ -26,8 +26,13 @@ for (const c of catalog) {
       signal: AbortSignal.timeout(10000),
     }).catch(() => null);
     const html = page?.ok ? await page.text() : "";
-    if (!html.includes(new URL(c.demo).hostname))
-      problems.push("demo no longer linked from the source page");
+    // The provider page must still link this exact demo or repository.
+    const u = new URL(c.demo || c.repo);
+    const needle = c.demo
+      ? u.pathname.split("/").filter(Boolean).pop() || u.hostname
+      : u.pathname.split("/")[2];
+    if (!html.includes(needle))
+      problems.push("no longer linked from the source page");
   }
   const slug = c.repo ? new URL(c.repo).pathname.slice(1) : c.id;
   const repo = c.repo ? await gh(slug) : true;

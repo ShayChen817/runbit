@@ -124,26 +124,6 @@ const astra = [
     },
   },
   {
-    id: "ghtangzhang",
-    image:
-      "https://raw.githubusercontent.com/Yaremo/tangzhang/5d587b911b8380389da7eec2a02866a45afbf3c6/docs/showcase/home-day.png",
-    featured: true,
-    title: "Trip / Ledger (趟账)",
-    creator: "Yaremo",
-    repo: "https://github.com/Yaremo/tangzhang",
-    commit: "5d587b911b83",
-    demo: "https://yaremo.github.io/tangzhang/",
-    license: "MIT",
-    category: "Applications",
-    agent: "Codex CLI",
-    agentVersion: "0.177.3",
-    created: "2026-12-12T02:57:46Z",
-    claim:
-      "README: GPT-6.3 Astra in Codex CLI 0.177.3 (high reasoning) built the core app under a reviewing coordinator",
-    description:
-      "An offline-first operating ledger for independent long-haul truck drivers. Installable PWA with no runtime dependencies.",
-  },
-  {
     id: "ghunbuiltempires",
     image:
       "https://raw.githubusercontent.com/ashlikesai/unbuilt-empires/0e39894a591ca36cb069308c418ce84389f6ab27/assets/preview-01-raising-helios.jpg",
@@ -220,4 +200,19 @@ export function seedCatalog(db) {
       featured ? 1 : 0,
     );
   }
+  // Entries dropped from the curated list leave the site too, unless people
+  // already voted or commented on them (then a moderator decides).
+  const keep = new Set(catalog.map((c) => c.id));
+  for (const { id } of db
+    .prepare("select id from posts where owner=?")
+    .all(CATALOG_OWNER))
+    if (
+      !keep.has(id) &&
+      !db.prepare("select 1 from votes where target=? limit 1").get(id) &&
+      !db.prepare("select 1 from comments where post=? limit 1").get(id)
+    )
+      db.prepare("delete from posts where id=? and owner=?").run(
+        id,
+        CATALOG_OWNER,
+      );
 }

@@ -73,7 +73,7 @@ try {
   await act("filter");
   await p.selectOption("dialog select[name=model]", "astra");
   await submit();
-  assert.equal(await p.locator(".card").count(), 8);
+  assert.equal(await p.locator(".card").count(), 7);
   await act("clear");
   // No built-in samples: every card is a real linked project with a real image.
   const home = await p.locator("main").innerText();
@@ -216,7 +216,7 @@ try {
   for (const a of await p.locator('main a[target="_blank"]').all())
     assert.equal(await a.getAttribute("rel"), "noopener noreferrer");
   await goto("/models/openai/astra");
-  assert((await p.locator(".badge.ext").count()) >= 7);
+  assert((await p.locator(".badge.ext").count()) >= 6);
   await snap("astra-linked");
   // Keyboard: focus moves through controls and stays visible.
   await goto("/");

@@ -412,9 +412,13 @@ function feed(posts, title = "Community arcade", mode = "project") {
       .toLowerCase()
       .includes(q.toLowerCase());
   // Transparent hot rank: votes, comments, a small boost for anything you
-  // can play right away, decayed by age.
+  // can play right away and for moderator-featured work, decayed by age.
   const hot = (p) =>
-    (p.score + count(p) * 0.5 + 1 + (playable(p) ? 1 : 0)) /
+    (p.score +
+      count(p) * 0.5 +
+      1 +
+      (playable(p) ? 1 : 0) +
+      (p.featured ? 2 : 0)) /
     (2 + Math.max(0, Date.now() - p.created) / 3600000) ** 1.5;
   let arr = posts.filter(
     (p) =>
@@ -480,7 +484,7 @@ function detail(p) {
     mine = user?.name === p.owner;
   return `<div class="narrow stack">${draft ? '<div class="panel row"><b>Private draft preview</b>' + B("publish", "Publish now", "btn primary", p.id) + "</div>" : ""}
 <section class="panel stack"><div class="meta">${who(p)} · ${chip(p)} · ${date(p.created)}</div>${p.external ? linkedNotice(p) : ""}${p.fixture ? '<p class="notice">Sample project built into this demo. The creator name, model attribution and prompt are illustrative, not real community data.</p>' : ""}
-<h1>${e(p.title)}</h1>${p.art || p.external || p.images?.length ? '<div class="showcase">' + cover(p, true) + "</div>" : ""}${p.image ? '<small class="meta">Image: ' + (p.imageFrom === "list" ? "from the public-domain list that features it" : p.official || p.imageFrom === "site" ? "from " + e(p.creator) + "'s demo site" : "from " + e(p.creator) + "'s repository") + " · shown as a link preview, not stored by Runbit</small>" : ""}
+<h1>${e(p.title)}</h1>${p.art || p.external || p.images?.length ? '<div class="showcase">' + cover(p, true) + "</div>" : ""}${p.image ? '<small class="meta">Image: ' + (p.imageFrom === "list" ? "from the public-domain list that features it" : p.imageFrom === "video" ? "a frame from " + e(p.creator) + "'s launch video" : p.official || p.imageFrom === "site" ? "from " + e(p.creator) + "'s demo site" : "from " + e(p.creator) + "'s repository") + " · shown as a link preview, not stored by Runbit</small>" : ""}
 ${(p.images || [])
   .slice(1)
   .map((k) => '<img alt="Additional screenshot" src="/media/' + k + '">')
@@ -582,7 +586,14 @@ function linkedNotice(p) {
       e(p.claim) +
       ". " +
       ext(p.sourcePage, "Source: launch announcement") +
-      '</span><span><span class="badge sample">No public source</span> Play it on the provider\'s site. There is no repository or license to reuse.</span><span class=meta>Checked ' +
+      "</span><span>" +
+      (p.repo
+        ? (p.license
+            ? '<span class="badge oss">' + e(p.license) + "</span> "
+            : "") + "Source code is public in the provider's repository."
+        : '<span class="badge sample">No public source</span> Play it on the provider\'s site. There is no repository or license to reuse.') +
+      (p.playNote ? " " + e(p.playNote) : "") +
+      "</span><span class=meta>Checked " +
       e(p.checked) +
       "</span></div>"
     );
@@ -823,7 +834,7 @@ function content() {
   }
   if (section === "about")
     return (
-      '<section class="panel narrow"><h1>New models. New creations.</h1><p>Play experiments, borrow a prompt and talk to the people building them. Model pages link to official releases. Built-in games, users and attributions are illustrative fixtures. Scores reflect local votes only.</p>' +
+      '<section class="panel narrow"><h1>New models. New creations.</h1><p>Runbit is where people go when a new AI model drops, to play what others built with it, borrow a prompt and talk about it. Every model page links its official release. Linked projects credit their creators and say where the model attribution comes from. Runbit hosts none of them, and there are no sample users, votes or comments.</p>' +
       A("/skill", "Share your session", "btn") +
       "</section>"
     );
