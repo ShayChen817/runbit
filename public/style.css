@@ -1848,3 +1848,85 @@ fieldset.fields legend {
   flex-wrap: nowrap;
   font-size: 12px;
 }
+/* Release notes and launch videos */
+.relstrip h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.hl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+.hlc {
+  display: flex !important;
+  flex-direction: column;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  gap: 4px;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--muted);
+}
+.hlc b {
+  color: var(--accent);
+  font-size: 14px;
+}
+.hlc:hover {
+  border-color: var(--accent);
+}
+.lead {
+  font-size: 17px;
+  line-height: 1.55;
+}
+.hls {
+  display: grid;
+  gap: 10px;
+  padding-left: 22px;
+  margin: 0;
+}
+.vids {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+}
+.vid {
+  display: flex !important;
+  flex-direction: column;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.vid img,
+.vid .vidph {
+  width: 100%;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+}
+.vid .vt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+}
+.vid .vt b {
+  font-size: 14px;
+  line-height: 1.35;
+}
+.vid .vt small {
+  color: var(--muted);
+}
+.vid:hover {
+  border-color: var(--accent);
+}
+.note {
+  margin: 0;
+  font-size: 13px;
+}

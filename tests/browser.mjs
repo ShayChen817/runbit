@@ -104,6 +104,15 @@ try {
   await p.waitForSelector(".ctabs a.active >> text=Discussions");
   assert((await p.locator('[data-a="ask"]').count()) >= 4);
   await snap("community");
+  // Release notes: provider claims with sources, and launch videos.
+  await goto("/models/google/argon/release");
+  assert.match(await p.locator("main").innerText(), /provider's own claims/i);
+  assert((await p.locator(".vid").count()) >= 4);
+  for (const v of await p.locator(".vid").all())
+    assert.equal(await v.getAttribute("rel"), "noopener noreferrer");
+  await snap("release");
+  await goto("/models/openai/astra");
+  assert.equal(await p.locator(".relstrip .hlc").count(), 3);
   await goto("/models/anthropic/fable/nope");
   assert.match(await p.locator("main").innerText(), /Page unavailable/);
   await p.context().grantPermissions(["clipboard-write", "clipboard-read"]);
@@ -243,6 +252,7 @@ try {
     "/discussions",
     "/projects/fbcinderwatch",
     "/models/anthropic/fable/discussions",
+    "/models/google/argon/release",
   ]) {
     await goto(url);
     await p.evaluate(axeSource);

@@ -24,7 +24,7 @@ const data = {
   notices: [],
 };
 const get = (name) => read("public/" + name, "utf8");
-let source = ["ui", "art", "play", "app"]
+let source = ["ui", "art", "play", "briefs", "app"]
   .map((n) =>
     get(n + ".js")
       .replace(/^import [^;]*;/gm, "")

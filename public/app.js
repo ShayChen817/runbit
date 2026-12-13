@@ -2,6 +2,7 @@ import { icon as I, pixel, avatar, e, markdown } from "./ui.js";
 import { scene } from "./art.js";
 import { play } from "./play.js";
 import { validate } from "./contract.mjs";
+import { briefs } from "./briefs.js";
 const fixtures = globalThis.RUNBIT_PREVIEW;
 let routeState = fixtures
   ? new URL(location.hash.slice(1) || "/", "https://offline.invalid")
@@ -295,10 +296,14 @@ function community(m, tab, projects, talk) {
     siblings = db.models.filter(
       (x) => x.provider === m.provider && x.id !== m.id,
     ),
+    brief = briefs[m.id],
     tabs = [
       ["creations", "Creations", items.length, ""],
       ["discussions", "Discussions", threads.length, "/discussions"],
       ["prompts", "Prompts", prompts.length, "/prompts"],
+      ...(brief
+        ? [["release", "Release notes", brief.videos.length || "", "/release"]]
+        : []),
     ],
     asks = [
       "What did you build with " + m.name + "?",
@@ -307,12 +312,14 @@ function community(m, tab, projects, talk) {
       "Share the " + m.name + " prompt that worked best",
     ];
   const body =
-    tab === "discussions"
-      ? `<section class="panel stack"><div class="row bar"><h2>${I("chat")}Start a thread in ${e(handle(m))}</h2>${B("discuss", I("plus") + "New discussion", "btn primary", m.id)}</div><div class="chips">${asks.map((t) => B("ask", e(t), "btn chip", m.id)).join("")}</div></section>${feed(threads, "Threads", "discussion")}`
-      : tab === "prompts"
-        ? prompts.map(promptCard).join("") ||
-          `<p class="panel">No public prompts on ${e(handle(m))} yet. Prompts appear when creators publish them with a creation.</p>`
-        : feed(items, "Creations");
+    tab === "release"
+      ? releaseNotes(m, brief)
+      : tab === "discussions"
+        ? `<section class="panel stack"><div class="row bar"><h2>${I("chat")}Start a thread in ${e(handle(m))}</h2>${B("discuss", I("plus") + "New discussion", "btn primary", m.id)}</div><div class="chips">${asks.map((t) => B("ask", e(t), "btn chip", m.id)).join("")}</div></section>${feed(threads, "Threads", "discussion")}`
+        : tab === "prompts"
+          ? prompts.map(promptCard).join("") ||
+            `<p class="panel">No public prompts on ${e(handle(m))} yet. Prompts appear when creators publish them with a creation.</p>`
+          : (brief ? releaseStrip(m, brief) : "") + feed(items, "Creations");
   return `<section class="community">
 <div class="cbanner">${banner ? cover(banner, true) : ""}<div class="shade"></div>
 <div class="cinfo">${provider(m)}<div class="grow"><small class="handle">${e(handle(m))}</small><h1>${e(m.name)}</h1><div class="meta">${e(m.provider)} · released ${date(m.day)} · ${ext(m.url, "Official announcement")}</div></div>
@@ -324,6 +331,27 @@ function community(m, tab, projects, talk) {
 ${ext(m.url, "Read the official announcement")}</section>
 <section class="panel stack"><h2>Community rules</h2><ol class="rules"><li>Credit the model only as the creator states it.</li><li>Link to work you made or that its creator shared.</li><li>Criticism of models and providers is welcome. Be kind to people.</li><li>No fake votes, no spam, no private data.</li></ol>${A("/policy", "Full rules")}</section>
 ${siblings.length ? `<section class="panel stack"><h2>Other ${e(m.provider)} releases</h2>${siblings.map((x) => A(route(x), provider(x) + "<span>" + e(handle(x)) + "</span>", "sib")).join("")}</section>` : ""}</aside></div></section>`;
+}
+// The provider's own launch claims, summarized and linked. Never Runbit data.
+const videoCard = (v) =>
+  `<a class="vid" href="${e(v.url)}" target="_blank" rel="noopener noreferrer">${v.thumb ? `<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${e(v.thumb)}">` : `<span class="vidph">${I("play")}</span>`}<span class="vt"><b>${e(v.title)}</b><small>${e(v.channel)}${v.page ? "" : " · YouTube"} ↗</small></span></a>`;
+function releaseStrip(m, b) {
+  return `<section class="panel stack relstrip"><div class="row bar"><h2>${I("bolt")}What ${e(m.provider)} says ${e(m.name)} can do</h2>${A(route(m) + "/release", "Release notes" + (b.videos.length ? " and " + plural(b.videos.length, "video") : ""), "btn tiny")}</div>
+<div class="hl">${b.highlights
+    .slice(0, 3)
+    .map(
+      (h) =>
+        `<a class="hlc" href="${e(h.url)}" target="_blank" rel="noopener noreferrer"><b>${e(h.t)}</b><span>${e(h.d)}</span></a>`,
+    )
+    .join(
+      "",
+    )}</div><p class="meta note">Provider claims, summarized by Runbit with links to the source. Not measured by Runbit.</p></section>`;
+}
+function releaseNotes(m, b) {
+  return `<section class="panel stack"><h2>${I("bolt")}${e(m.name)} release notes</h2><p class="lead">${e(b.summary)}</p>
+<ol class="hls">${b.highlights.map((h) => `<li><b>${e(h.t)}.</b> ${e(h.d)} ${ext(h.url, "Source")}</li>`).join("")}</ol>
+<p class="meta note">Summarized by Runbit from ${ext(m.url, "the official announcement")}. Figures are the provider's own claims.</p></section>
+${b.videos.length ? `<section class="stack"><h2>${I("play")}Launch videos</h2><p class="meta">Published or embedded by ${e(m.provider)} in its launch post. They open on the provider's site or YouTube.</p><div class="vids">${b.videos.map(videoCard).join("")}</div></section>` : ""}`;
 }
 function drops(models = db.models) {
   return models
@@ -754,7 +782,7 @@ function content() {
     if (!id)
       return `<div class="stack"><div class="row bar"><h1>${I("bolt")}Model drops</h1><span class="meta">Every release with an official source. Covers are real work linked from creators.</span></div>${dropGrid()}</div>`;
     const m = model(version);
-    if (!m || (tab && !["discussions", "prompts"].includes(tab)))
+    if (!m || (tab && !["discussions", "prompts", "release"].includes(tab)))
       return missing;
     return community(m, tab || "creations", projects, talk);
   }
